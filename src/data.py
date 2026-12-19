@@ -9,7 +9,6 @@ import spaces
 from dataclasses import dataclass
 from helpers import MinMax
 from thrusters import Thruster
-from typing import Any
 
 
 @dataclass
@@ -52,7 +51,6 @@ class PlanetData:
     initial_angle: float
     moon_orbit_mm: MinMax
     moon_radius_mm: MinMax
-    system: Any
 
 
 @dataclass
@@ -141,16 +139,25 @@ def parse_planet_data(data, system_name, is_moon):
         initial_angle,
         moon_orbit_mm,
         moon_radius_mm,
-        None,
     )
 
 
+def data_records(name):
+    with assets.get_data(name).open() as file:
+        for line in file:
+            line = line.rstrip()
+            if line:
+                yield line.split('&&')
+
+
 systems = {}
-system_search_names: set
+systems_by_upper_name = {}
 
 
 def load_systems():
-    def add_system(parts):
+    systems.clear()
+    systems_by_upper_name.clear()
+    for parts in data_records('systems'):
         name = parts[0]
         coords = np.array([float(parts[1]), float(parts[2])])
         color = parts[3]
@@ -186,21 +193,7 @@ def load_systems():
             planet_radius_mm,
         )
 
-    with open(assets.get_data('systems')) as file:
-        lines = file.readlines()
-        for line in lines:
-            line = line.rstrip()
-            if len(line) > 0:
-                add_system(line.split('&&'))
-
-    for s in systems.values():
-        for p in s.planets:
-            p.system = s
-            for m in p.moons:
-                m.system = p
-
-    global system_search_names
-    system_search_names = {x.upper() for x in systems.keys()}
+        systems_by_upper_name[name.upper()] = systems[name]
 
 
 @dataclass
@@ -226,7 +219,8 @@ race_list: list
 
 
 def load_races():
-    def add_race(parts):
+    races.clear()
+    for parts in data_records('races'):
         race_name = parts[0]
         side = parts[1]
         ship = parts[2]
@@ -235,15 +229,8 @@ def load_races():
 
         races[race_name] = RaceData(race_name, side, ship, soi_pos, soi_radius)
 
-    with open(assets.get_data('races')) as file:
-        lines = file.readlines()
-        for line in lines:
-            line = line.rstrip()
-            if len(line) > 0:
-                add_race(line.split('&&'))
-
     global race_list
-    race_list = [x for x in races.values()]
+    race_list = list(races.values())
 
 
 @dataclass
@@ -271,39 +258,22 @@ ships = {}
 
 
 def load_ships():
-    def add_ship(parts):
-        ship_name = parts[0]
-        args = [ship_name]
-        args.extend(int(part) for part in parts[1].split('??'))
-        args.extend(float(part) for part in parts[2:9])
-
-        ships[ship_name] = ShipData(*tuple(args))
-
-    with open(assets.get_data('ships')) as file:
-        lines = file.readlines()
-        for line in lines:
-            line = line.rstrip()
-            if len(line) > 0:
-                add_ship(line.split('&&'))
+    ships.clear()
+    for parts in data_records('ships'):
+        name = parts[0]
+        crew = map(int, parts[1].split('??'))
+        stats = map(float, parts[2:9])
+        ships[name] = ShipData(name, *crew, *stats)
 
 
 thrusters = {}
 
 
 def load_thrusters():
-    def add_thruster(parts):
-        thruster_name = parts[0]
-        args = [thruster_name]
-        args.extend(float(part) for part in parts[1:5])
-
-        thrusters[thruster_name] = Thruster(*tuple(args))
-
-    with open(assets.get_data('thrusters')) as file:
-        lines = file.readlines()
-        for line in lines:
-            line = line.rstrip()
-            if len(line) > 0:
-                add_thruster(line.split('&&'))
+    thrusters.clear()
+    for parts in data_records('thrusters'):
+        name = parts[0]
+        thrusters[name] = Thruster(name, *map(float, parts[1:5]))
 
 
 def load_dynamos():
