@@ -1,0 +1,46 @@
+from dataclasses import dataclass
+from data import PlanetData, SystemData
+from os.path import commonprefix
+from typing import Optional
+
+
+@dataclass(frozen=True)
+class Destination:
+    system: SystemData
+    planet: Optional[PlanetData] = None
+    moon: Optional[PlanetData] = None
+
+
+def get_body_names(system):
+    names = {}
+    for planet in system.planets:
+        numeric = f'{system.name.upper()} {planet.number}'
+        names[planet.name.upper()] = names[numeric] = Destination(system, planet)
+        for moon in planet.moons:
+            suffix = moon.name[len(planet.name):]
+            names[moon.name.upper()] = names[numeric + suffix] = Destination(system, planet, moon)
+    return names
+
+
+def search(text, systems, visited, current_system=None):
+    if not text:
+        return '', None
+
+    if text in systems:
+        return text, Destination(systems[text])
+    completion = commonprefix([name for name in systems if name.startswith(text)])
+    if completion:
+        return completion, None
+
+    system_name, separator, _ = text.rpartition(' ')
+    if separator:
+        system = systems.get(system_name) if system_name in visited else None
+    else:
+        system = current_system
+    if system is None:
+        return '', None
+
+    names = get_body_names(system)
+    query = text if separator else f'{system.name.upper()} {text}'
+    completion = commonprefix([name for name in names if name.startswith(query)])
+    return completion, names.get(text)

@@ -68,7 +68,7 @@ class SolarSystemStarElement(SolarSystemElement):
 class SolarSystemPlanetElement(SolarSystemElement, NaturalOrbitingElement):
     def __init__(self, name, image, sprite_scale, orbit_scale, system, planet, time, minimap_scale):
         orbit_size = orbit_scale * game.screen.display_size
-        self.orbit_angle = planet.initial_angle + 0.0172017 * time * math.sqrt(system.mass / (planet.orbit * planet.orbit * planet.orbit))
+        self.orbit_angle = planet.initial_angle + constants.PLANET_ORBIT_RAD_PER_DAY * time * math.sqrt(system.mass / (planet.orbit * planet.orbit * planet.orbit))
         cos_sin_orbit_angle = np.array([math.cos(self.orbit_angle), math.sin(self.orbit_angle)])
         super().__init__(name, image, sprite_scale, orbit_size * cos_sin_orbit_angle, planet.tilt, system)
 
@@ -113,7 +113,7 @@ class PlanetarySystemPlanetElement(PlanetarySystemElement, NaturalOrbitingElemen
         # self.pointer_rect = Rect(rect.x, rect.y, rect.w, rect.h)
         # self.highlight_rect = Rect(rect.x - 8, rect.y - 8, rect.w + 16, rect.h + 16)
         self.ellipse_color = helpers.temperature_color(planet.temperature)
-        line_angle = planet.initial_angle + 0.0172017 * time * math.sqrt(system.mass / (planet.orbit * planet.orbit * planet.orbit))
+        line_angle = planet.initial_angle + constants.PLANET_ORBIT_RAD_PER_DAY * time * math.sqrt(system.mass / (planet.orbit * planet.orbit * planet.orbit))
         display_mult = game.screen.display_max_dim / game.screen.display_min_dim
         self.line_pos = display_mult * np.array([game.screen.display_width * math.sin(line_angle), -game.screen.display_height * math.cos(line_angle)])
 
@@ -128,7 +128,7 @@ class PlanetarySystemPlanetElement(PlanetarySystemElement, NaturalOrbitingElemen
 class PlanetarySystemMoonElement(PlanetarySystemElement, NaturalOrbitingElement):
     def __init__(self, name, image, sprite_scale, orbit_scale, planet, moon, time):
         orbit_size = game.screen.display_size * orbit_scale
-        self.orbit_angle = moon.initial_angle + 971.903 * time * math.sqrt(planet.mass / (moon.orbit * moon.orbit * moon.orbit))
+        self.orbit_angle = moon.initial_angle + constants.MOON_ORBIT_RAD_PER_DAY * time * math.sqrt(planet.mass / (moon.orbit * moon.orbit * moon.orbit))
         cos_sin_orbit_angle = np.array([math.cos(self.orbit_angle), math.sin(self.orbit_angle)])
         super().__init__(name, image, sprite_scale, orbit_size * cos_sin_orbit_angle, planet.tilt, planet)
 
@@ -181,16 +181,25 @@ class ElementSprite(Sprite):
 
 
 class Map:
+    system = None
+
     def __init__(self):
         self.elems = []
 
 
 class TrueSpaceMap(Map):
-    def __init__(self):
-        super().__init__()
+    def element_for(self, body):
+        if body is not None:
+            return next(elem for elem in self.elems if elem.name == body.name)
+        return None
 
 
 class SolarSystemMap(TrueSpaceMap):
+    def target_for(self, destination):
+        if destination.system is not self.system:
+            return destination.system
+        return self.element_for(destination.planet)
+
     def __init__(self, name, time):
         super().__init__()
         self.system = data.systems[name]
@@ -211,6 +220,13 @@ class SolarSystemMap(TrueSpaceMap):
 
 
 class PlanetarySystemMap(TrueSpaceMap):
+    def target_for(self, destination):
+        if destination.system is not self.system:
+            return destination.system
+        if destination.planet is not self.planet:
+            return destination.planet
+        return self.element_for(destination.moon)
+
     def __init__(self, system, planet, time):
         super().__init__()
         self.system = system
@@ -258,6 +274,9 @@ def get_planet_image(planet):
 
 
 class HyperSpaceMap(Map):
+    def target_for(self, destination):
+        return destination.system
+
     def __init__(self):
         super().__init__()
         for system in data.systems.values():
