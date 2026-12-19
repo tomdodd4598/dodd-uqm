@@ -70,7 +70,7 @@ class SolarSystemPlanetElement(SolarSystemElement, NaturalOrbitingElement):
         orbit_size = orbit_scale * game.screen.display_size
         self.orbit_angle = planet.initial_angle + constants.PLANET_ORBIT_RAD_PER_DAY * time * math.sqrt(system.mass / (planet.orbit * planet.orbit * planet.orbit))
         cos_sin_orbit_angle = np.array([math.cos(self.orbit_angle), math.sin(self.orbit_angle)])
-        super().__init__(name, image, sprite_scale, orbit_size * cos_sin_orbit_angle, planet.tilt, system)
+        super().__init__(name, image, sprite_scale, orbit_size * cos_sin_orbit_angle, planet.tilt * constants.rads, system)
 
         self.ellipse_rect = Rect(-orbit_size, 2.0 * orbit_size)
         rect = self.sprite.rect
@@ -130,7 +130,7 @@ class PlanetarySystemMoonElement(PlanetarySystemElement, NaturalOrbitingElement)
         orbit_size = game.screen.display_size * orbit_scale
         self.orbit_angle = moon.initial_angle + constants.MOON_ORBIT_RAD_PER_DAY * time * math.sqrt(planet.mass / (moon.orbit * moon.orbit * moon.orbit))
         cos_sin_orbit_angle = np.array([math.cos(self.orbit_angle), math.sin(self.orbit_angle)])
-        super().__init__(name, image, sprite_scale, orbit_size * cos_sin_orbit_angle, planet.tilt, planet)
+        super().__init__(name, image, sprite_scale, orbit_size * cos_sin_orbit_angle, moon.tilt * constants.rads, planet)
 
         self.ellipse_rect = Rect(-orbit_size, 2.0 * orbit_size)
         rect = self.sprite.rect
@@ -164,7 +164,6 @@ class ElementSprite(Sprite):
     def __init__(self, name, image, scale, pos, angle):
         super().__init__(image, scale, pos)
         self.name = name
-        self.base_image = self.image
         self.angle = angle
         self.set_rect()
         self.radius = self.get_collision_radius()
@@ -240,7 +239,7 @@ class PlanetarySystemMap(TrueSpaceMap):
         self.half_width *= self.scale
         self.half_height *= self.scale
         planet_scale = self.scale * helpers.planetary_system_planet_f(planet)
-        self.elems.append(PlanetarySystemPlanetElement(planet.name, planet_image, (planet_scale,), np.zeros(2), planet.tilt, system, planet, time))
+        self.elems.append(PlanetarySystemPlanetElement(planet.name, planet_image, (planet_scale,), np.zeros(2), planet.tilt * constants.rads, system, planet, time))
 
         for moon in planet.moons:
             moon_image = get_planet_image(moon)
