@@ -22,3 +22,8 @@ build/
 eclipse/
 *.suo
 /.vs
+
+__pycache__/
+.venv/
+src/__pycache__/
+src/.venv/
