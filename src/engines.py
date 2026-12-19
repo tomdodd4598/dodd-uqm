@@ -25,7 +25,7 @@ class Engine:
         self.forward_damping = self.damp_factor * self.forward_thrust
         self.retro_damping = self.damp_factor * self.retro_thrust
         self.side_damping = self.damp_factor * self.side_thrust
-        self.ang_damping = self.damp_factor * self.ang_thrust
+        self.ang_damping = self.ang_damp_factor * self.ang_thrust
 
     def update_ship(self, ship, space, lat_mult, long_mult, modifier1, modifier2, dt):
         sideways = modifier1 and self.side_thrust > 0.0
