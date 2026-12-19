@@ -22,6 +22,6 @@ class Player:
         self.ang_vel = ang_vel
 
     def get_ship(self, scale, space):
-        image = assets.get_ship(self.ship_name.lower(), space)
+        image = assets.get_ship(self.ship_name, space)
         ship_data = data.ships[self.ship_name]
         return PlayerShip(self, image, scale, self.pos, space, ship_data.mass, ship_data.moi, ship_data.area, self.vel, self.angle, self.ang_vel)

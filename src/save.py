@@ -1,0 +1,98 @@
+import numpy as np
+
+import assets
+import data
+import game
+import modes
+
+from collections import Counter
+from player import Player
+
+
+save_dir = assets.root_dir / 'saves'
+
+
+def read_thrusters(line):
+    thrusters = []
+    for group in line.split(';;'):
+        if group.strip():
+            count, name = group.strip().split('..')
+            thrusters.extend([data.thrusters[name]] * int(count))
+    return thrusters
+
+
+def load_mode(line):
+    parts = line.split(';;')
+    if parts[0] == 'solar_system':
+        return modes.SolarSystemMode(parts[1])
+    if parts[0] == 'planetary_system':
+        planet_pos = np.array(parts[3].split('&&'), dtype=float)
+        return modes.PlanetarySystemMode(parts[1], int(parts[2]), planet_pos)
+    if parts[0] == 'hyperspace':
+        return modes.HyperSpaceMode()
+    raise ValueError(f'Unknown saved mode {parts[0]!r}')
+
+
+def load_game(name):
+    game.instance.name = name
+    player = Player()
+    game.instance.player = player
+
+    try:
+        lines = (save_dir / f'{name}.txt').read_text().splitlines()
+    except FileNotFoundError:
+        player.ship_name = 'Cruiser'
+        thrusters = read_thrusters('16..Thermonuclear Thruster;;'
+                                   '2..Thermonuclear Retro-Thruster;;'
+                                   '2..Thermonuclear Lateral Stabiliser;;'
+                                   '12..Thermonuclear Turning Jet')
+        player.engine.set_thrusters(thrusters)
+        player.engine.set_damp_factors(0.05, 0.05)
+        player.set_pos_vel(np.zeros(2), np.zeros(2), 0.0, 0.0)
+        player.visited_systems = {'SOL'}
+        game.instance.time = 0
+        game.instance.mode = modes.SolarSystemMode('Sol')
+    else:
+        player.ship_name = lines[0]
+        player.engine.set_thrusters(read_thrusters(lines[1]))
+        player.engine.set_damp_factors(*map(float, lines[2].split(';;')))
+        pos = np.array(lines[3].split(';;'), dtype=float)
+        vel = np.array(lines[4].split(';;'), dtype=float)
+        player.set_pos_vel(pos, vel, float(lines[5]), float(lines[6]))
+        player.visited_systems = set(lines[9].split(';;')) - {''}
+        game.instance.time = int(lines[7])
+        game.instance.mode = load_mode(lines[8])
+        if isinstance(game.instance.mode, modes.TrueSpaceMode):
+            game.instance.mode.restore_position()
+
+    game.instance.mode.paused = True
+
+
+def save_mode(mode):
+    if isinstance(mode, modes.SolarSystemMode):
+        return f'solar_system;;{mode.system.name}'
+    if isinstance(mode, modes.PlanetarySystemMode):
+        x, y = mode.system_planet_pos
+        return f'planetary_system;;{mode.solar_system.name};;{mode.planet.number};;{x}&&{y}'
+    if isinstance(mode, modes.HyperSpaceMode):
+        return 'hyperspace'
+    raise ValueError(f'Cannot save mode {type(mode).__name__}')
+
+
+def save_game():
+    player = game.instance.player
+    counts = Counter(player.engine.thrusters)
+    lines = [
+        player.ship_name,
+        ';;'.join(f'{count}..{thruster.name}' for thruster, count in counts.items()),
+        f'{player.engine.damp_factor};;{player.engine.ang_damp_factor}',
+        f'{player.pos[0]};;{player.pos[1]}',
+        f'{player.vel[0]};;{player.vel[1]}',
+        str(player.angle),
+        str(player.ang_vel),
+        str(game.instance.time),
+        save_mode(game.instance.mode),
+        ';;'.join(sorted(player.visited_systems)),
+    ]
+    save_dir.mkdir(exist_ok=True)
+    (save_dir / f'{game.instance.name}.txt').write_text('\n'.join(lines) + '\n')

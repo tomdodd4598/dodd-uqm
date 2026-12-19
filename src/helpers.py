@@ -2,7 +2,6 @@ import hashlib
 import math
 import numba
 import numpy as np
-import os
 import pickle
 import pygame as pg
 
@@ -26,21 +25,9 @@ roman_numerals = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX']
 
 roman_numeral_map = {k + 1: v for k, v in enumerate(roman_numerals)}
 
-roman_numeral_inv_map = {v: k + 1 for k, v in enumerate(roman_numerals)}
-
 
 def to_letter(x):
     return chr(64 + x)
-
-
-def quantity_dict(iterable):
-    d = {}
-    for x in iterable:
-        if x in d:
-            d[x] += 1
-        else:
-            d[x] = 1
-    return d
 
 
 def rotate(image, rect, angle, center=None):
@@ -198,29 +185,6 @@ def positive_fmod(x, y):
 def normalize(vector):
     norm = np.linalg.norm(vector)
     return vector if norm <= 0.0 else vector / norm
-
-
-def is_text(s):
-    return all('\x20' <= c <= '\x7E' or c == '\x09' or c == '\x0A' or c == '\x0D' for c in s)
-
-
-def single_spaces(s, retain_start, retain_end):
-    retain_start = s != s.lstrip() if retain_start else False
-    retain_end = s != s.rstrip() if retain_end else False
-    return retain_start * ' ' + ' '.join(s.split()) + retain_end * ' '
-
-
-def auto_complete(s, targets):
-    return os.path.commonprefix([x for x in targets if x.startswith(s)])
-
-
-def contained_prefix(s, targets):
-    substr = s
-    while substr:
-        if substr in targets:
-            return substr
-        substr = substr[:-1]
-    return ''
 
 
 def deterministic_hash(value):
