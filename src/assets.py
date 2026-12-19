@@ -1,13 +1,20 @@
+from pathlib import Path
+
+
+root_dir = Path(__file__).resolve().parents[1]
+image_dir = root_dir / 'assets' / 'images'
+
+
 def get_data(name):
-    return f'../assets/data/{name}.txt'
+    return root_dir / 'assets' / 'data' / f'{name}.txt'
 
 
 def get_ship(name, space):
-    return f'../assets/images/ships/{name}/{space.name}.png'
+    return image_dir / 'ships' / name.lower() / f'{space.name}.png'
 
 
 def get_background_star(name, space):
-    return f'../assets/images/{space}/background/star-{name}.png'
+    return image_dir / space / 'background' / f'star-{name}.png'
 
 
 def get_truespace_background_star(name):
@@ -23,29 +30,29 @@ def get_quasispace_background_star(name):
 
 
 def get_truespace_star(color):
-    return f'../assets/images/truespace/stars/{color}.png'
+    return image_dir / 'truespace' / 'stars' / f'{color}.png'
 
 
 def get_hyperspace_star(color, size):
-    return f'../assets/images/hyperspace/stars/{color}-{size}.png'
+    return image_dir / 'hyperspace' / 'stars' / f'{color}-{size}.png'
 
 
 def get_planet(name, orbit):
     file = f'gas-giant-{hash(orbit) % 9}' if name == 'Gas Giant' else name.lower()
-    return f'../assets/images/truespace/planets/{file}.png'
+    return image_dir / 'truespace' / 'planets' / f'{file}.png'
 
 
 def get_hyperspace_hole():
-    return '../assets/images/hyperspace/hole.png'
+    return image_dir / 'hyperspace' / 'hole.png'
 
 
 def get_hyperspace_ship_hole():
-    return '../assets/images/hyperspace/hole-ship.png'
+    return image_dir / 'hyperspace' / 'hole-ship.png'
 
 
 def get_hyperspace_quasi_hole():
-    return '../assets/images/hyperspace/hole-quasi.png'
+    return image_dir / 'hyperspace' / 'hole-quasi.png'
 
 
 def get_quasispace_hole():
-    return '../assets/images/quasispace/hole.png'
+    return image_dir / 'quasispace' / 'hole.png'
