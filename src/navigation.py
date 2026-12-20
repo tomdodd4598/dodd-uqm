@@ -29,19 +29,20 @@ def search(text, systems, visited, current_system=None):
 
     if text in systems:
         return text, Destination(systems[text])
-    completion = commonprefix([name for name in systems if name.startswith(text)])
-    if completion:
-        return completion, None
 
     system_name, separator, _ = text.rpartition(' ')
     if separator:
         system = systems.get(system_name) if system_name in visited else None
     else:
         system = current_system
-    if system is None:
-        return '', None
 
-    names = get_body_names(system)
-    query = text if separator else f'{system.name.upper()} {text}'
-    completion = commonprefix([name for name in names if name.startswith(query)])
-    return completion, names.get(text)
+    if system is not None:
+        names = get_body_names(system)
+        query = text if separator else f'{system.name.upper()} {text}'
+        if query in names:
+            return query, names[query]
+
+    completion = commonprefix([name for name in systems if name.startswith(text)])
+    if not completion and system is not None:
+        completion = commonprefix([name for name in names if name.startswith(query)])
+    return completion, None
