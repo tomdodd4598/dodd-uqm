@@ -53,11 +53,14 @@ search_font: pg.font.Font
 
 def loop():
     while True:
-        dt = 0.001 * max(1, clock.tick())
+        dt = 0.001 * clock.tick(1000)
         for event in pg.event.get():
             if event.type == pg.QUIT:
                 return
             instance.mode = instance.mode.handle_event(event)
+
+        if dt == 0.0:
+            continue
 
         pressed_keys = pg.key.get_pressed()
         instance.mode = instance.mode.update(pressed_keys, dt)
@@ -71,6 +74,8 @@ def init():
     global clock, screen, pause_sprite, search_sprite, search_font
     clock = pg.time.Clock()
     screen = Screen()
+    assets.load_scaled_image.cache_clear()
+    assets.load_image.cache_clear()
     pause_sprite = HUDSprite(assets.image_dir / 'pause.png', 1.0, screen.display_rect.center)
     search_sprite = HUDSprite(assets.image_dir / 'search.png', 1.0, screen.display_rect.center)
     search_font = pg.font.SysFont('Consolas', 52)
