@@ -7,7 +7,7 @@ import modes
 
 from collections import Counter
 
-from maps import PlanetarySystemMap
+from maps import SolarSystemMap, PlanetarySystemMap
 from player import Player
 
 
@@ -23,13 +23,17 @@ def read_thrusters(line):
     return thrusters
 
 
+def load_solar_system_mode(system):
+    return modes.SolarSystemMode(SolarSystemMap(system, game.instance.time))
+
+
 def load_mode(line):
     parts = line.split(';;')
     if line == 'hyperspace':
         return modes.HyperSpaceMode()
     if parts[0] == 'solar_system':
         _, name = parts
-        return modes.SolarSystemMode(name)
+        return load_solar_system_mode(data.systems[name])
     if parts[0] != 'planetary_system':
         raise ValueError(f'Unknown saved mode {parts[0]!r}')
 
@@ -40,7 +44,7 @@ def load_mode(line):
     if planet is None:
         raise ValueError(f'Unknown planet {number} in {name}')
 
-    solar_mode = modes.SolarSystemMode(system.name)
+    solar_mode = load_solar_system_mode(system)
     system_map = PlanetarySystemMap(system, planet, game.instance.time)
     return modes.PlanetarySystemMode(solar_mode, system_map)
 
@@ -63,7 +67,7 @@ def load_game(name):
         player.set_pos_vel(np.zeros(2), np.zeros(2), 0.0, 0.0)
         player.visited_systems = {'SOL'}
         game.instance.time = 0
-        game.instance.mode = modes.SolarSystemMode('Sol')
+        game.instance.mode = load_solar_system_mode(data.systems['Sol'])
     else:
         player.ship_name = lines[0]
         player.engine.set_thrusters(read_thrusters(lines[1]))
@@ -84,7 +88,7 @@ def save_mode(mode):
     if isinstance(mode, modes.SolarSystemMode):
         return f'solar_system;;{mode.system.name}'
     if isinstance(mode, modes.PlanetarySystemMode):
-        return f'planetary_system;;{mode.solar_system.name};;{mode.planet.number}'
+        return f'planetary_system;;{mode.system.name};;{mode.planet.number}'
     if isinstance(mode, modes.HyperSpaceMode):
         return 'hyperspace'
     raise ValueError(f'Cannot save mode {type(mode).__name__}')

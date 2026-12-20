@@ -1,5 +1,3 @@
-import math
-
 import numpy as np
 
 import assets
@@ -8,7 +6,6 @@ import spaces
 
 from dataclasses import dataclass
 
-from helpers import MinMax
 from thrusters import Thruster
 
 
@@ -23,8 +20,6 @@ class SystemData:
     luminosity: float
     mass: float
     planets: list
-    planet_orbit_mm: MinMax
-    planet_radius_mm: MinMax
 
 
 @dataclass
@@ -50,8 +45,6 @@ class PlanetData:
     moons: list
     direction: int
     initial_angle: float
-    moon_orbit_mm: MinMax
-    moon_radius_mm: MinMax
 
 
 @dataclass
@@ -102,17 +95,8 @@ def parse_planet_data(data, system_name, is_moon):
             lifeforms.append(LifeformInstanceData(part))
     moon_data = parts[16]
     moons = []
-    moon_orbit_mm = MinMax()
-    moon_radius_mm = MinMax()
-    if not is_moon:
-        moon_orbit_mm.update(15.0 * radius ** 0.125)
-        moon_radius_mm.update(0.08 * radius)
-        if moon_data:
-            for part in moon_data.split('^^'):
-                moon = parse_planet_data(part, name, True)
-                moons.append(moon)
-                moon_orbit_mm.update(moon.orbit)
-                moon_radius_mm.update(moon.radius)
+    if not is_moon and moon_data:
+        moons = [parse_planet_data(part, name, True) for part in moon_data.split('^^')]
     direction = int(parts[17])
     initial_angle = float(parts[18])
 
@@ -138,8 +122,6 @@ def parse_planet_data(data, system_name, is_moon):
         moons,
         direction,
         initial_angle,
-        moon_orbit_mm,
-        moon_radius_mm,
     )
 
 
@@ -169,16 +151,8 @@ def load_systems():
         mass = float(parts[8])
         planet_data = parts[9]
         planets = []
-        planet_orbit_mm = MinMax()
-        planet_radius_mm = MinMax()
-        planet_orbit_mm.update(0.025 * math.sqrt(radius))
-        planet_radius_mm.update(0.16)
         if planet_data:
-            for data in planet_data.split('||'):
-                planet = parse_planet_data(data, name, False)
-                planets.append(planet)
-                planet_orbit_mm.update(planet.orbit)
-                planet_radius_mm.update(planet.radius)
+            planets = [parse_planet_data(part, name, False) for part in planet_data.split('||')]
 
         systems[name] = SystemData(
             name,
@@ -190,8 +164,6 @@ def load_systems():
             luminosity,
             mass,
             planets,
-            planet_orbit_mm,
-            planet_radius_mm,
         )
 
         systems_by_upper_name[name.upper()] = systems[name]

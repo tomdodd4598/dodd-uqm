@@ -6,7 +6,6 @@ import pickle
 import pygame as pg
 
 import constants
-import game
 
 
 class MinMax:
@@ -52,92 +51,28 @@ def coords_to_pos(coords):
     return 500.0 * np.array([coords[0], -coords[1]])
 
 
-def solar_system_width_f(system):
-    return _solar_system_f_internal(system, game.screen.display_width)
-
-
-def solar_system_height_f(system):
-    return _solar_system_f_internal(system, game.screen.display_height)
-
-
-def _solar_system_f_internal(system, orbit_mult):
-    return orbit_mult * solar_system_max_orbit_f(system) + \
-           2.0 * _solar_system_planet_radius_f_internal(system.planet_radius_mm.max)
-
-
-def solar_system_star_f(system):
-    return _solar_system_star_f_internal(system.radius)
+def orbit_angle(parent, body, time):
+    rate = constants.MOON_ORBIT_RAD_PER_DAY if body.is_moon else constants.PLANET_ORBIT_RAD_PER_DAY
+    return body.initial_angle + body.direction * rate * time * math.sqrt(parent.mass / body.orbit ** 3)
 
 
 @numba.njit
-def _solar_system_star_f_internal(star_radius):
-    return 2.0 * star_radius ** constants.inv_3
-
-
-def solar_system_orbit_f(system, planet):
-    return _solar_system_orbit_f_internal(system.radius, planet.orbit)
-
-
-def solar_system_max_orbit_f(system):
-    return _solar_system_orbit_f_internal(system.radius, system.planet_orbit_mm.max)
-
-
-def solar_system_minimap_f(system):
-    return 1.0 / _solar_system_f_internal(system, 1.0)
+def planet_scales(star_radius, orbit, radius):
+    orbit_scale = 4.0 * star_radius ** 0.125 * orbit ** constants.inv_3
+    radius_scale = (7.16 + radius) / 43.92
+    return orbit_scale, radius_scale
 
 
 @numba.njit
-def _solar_system_orbit_f_internal(star_radius, planet_orbit):
-    return 4.0 * star_radius ** 0.125 * planet_orbit ** constants.inv_3
-
-
-def solar_system_planet_radius_f(planet):
-    return _solar_system_planet_radius_f_internal(planet.radius)
-
-
-@numba.njit
-def _solar_system_planet_radius_f_internal(planet_radius):
-    return (7.16 + planet_radius) / 43.92
-
-
-def planetary_system_width_f(planet):
-    return _planetary_system_f_internal(planet, game.screen.display_width)
-
-
-def planetary_system_height_f(planet):
-    return _planetary_system_f_internal(planet, game.screen.display_height)
-
-
-def _planetary_system_f_internal(planet, orbit_mult):
-    return orbit_mult * (_planetary_system_orbit_f_internal(planet.radius, planet.moon_orbit_mm.max) +
-                         _planetary_system_moon_radius_f_internal(planet.radius, planet.moon_radius_mm.max))
-
-
-def planetary_system_planet_f(planet):
-    return _planetary_system_planet_f_internal(planet.radius)
-
-
-@numba.njit
-def _planetary_system_planet_f_internal(planet_radius):
+def central_planet_scale(planet_radius):
     return (7.16 + planet_radius) / 32.94
 
 
-def planetary_system_orbit_f(planet, moon):
-    return _planetary_system_orbit_f_internal(planet.radius, moon.orbit)
-
-
 @numba.njit
-def _planetary_system_orbit_f_internal(planet_radius, moon_orbit):
-    return 0.275 * _planetary_system_planet_f_internal(planet_radius) * math.sqrt(moon_orbit)
-
-
-def planetary_system_moon_radius_f(planet, moon):
-    return _planetary_system_moon_radius_f_internal(planet.radius, moon.radius)
-
-
-@numba.njit
-def _planetary_system_moon_radius_f_internal(planet_radius, moon_radius):
-    return (7.16 + planet_radius) * (0.56 + moon_radius / planet_radius) / 72.0
+def moon_scales(planet_radius, orbit, radius):
+    orbit_scale = 0.275 * central_planet_scale(planet_radius) * math.sqrt(orbit)
+    radius_scale = (7.16 + planet_radius) * (0.56 + radius / planet_radius) / 72.0
+    return orbit_scale, radius_scale
 
 
 @numba.njit
