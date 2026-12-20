@@ -77,9 +77,13 @@ def load_game(name):
         player.set_pos_vel(pos, vel, float(lines[5]), float(lines[6]))
         player.visited_systems = set(lines[9].split(';;')) - {''}
         game.instance.time = int(lines[7])
-        game.instance.mode = load_mode(lines[8])
-        if isinstance(game.instance.mode, modes.TrueSpaceMode):
-            game.instance.mode.restore_position()
+        mode = load_mode(lines[8])
+        if isinstance(mode, modes.TrueSpaceMode):
+            player.pos *= mode.space_map.half_size
+            mode.player_ship.set_rect()
+            mode.restore_position()
+        mode.ignored_element = next(mode.colliding_elements(), None)
+        game.instance.mode = mode
 
     game.instance.mode.paused = True
 
@@ -96,17 +100,21 @@ def save_mode(mode):
 
 def save_game():
     player = game.instance.player
+    mode = game.instance.mode
+    pos = player.pos
+    if isinstance(mode, modes.TrueSpaceMode):
+        pos = pos / mode.space_map.half_size
     counts = Counter(player.engine.thrusters)
     lines = [
         player.ship_name,
         ';;'.join(f'{count}..{thruster.name}' for thruster, count in counts.items()),
         f'{player.engine.damp_factor};;{player.engine.ang_damp_factor}',
-        f'{player.pos[0]};;{player.pos[1]}',
+        f'{pos[0]};;{pos[1]}',
         f'{player.vel[0]};;{player.vel[1]}',
         str(player.angle),
         str(player.ang_vel),
         str(game.instance.time),
-        save_mode(game.instance.mode),
+        save_mode(mode),
         ';;'.join(sorted(player.visited_systems)),
     ]
     save_dir.mkdir(exist_ok=True)
