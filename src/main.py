@@ -1,6 +1,7 @@
+import pygame as pg
+
 import data
 import game
-import pygame as pg
 import save
 
 

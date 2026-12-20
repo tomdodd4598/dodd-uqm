@@ -1,7 +1,8 @@
 from dataclasses import dataclass
-from data import PlanetData, SystemData
 from os.path import commonprefix
 from typing import Optional
+
+from data import PlanetData, SystemData
 
 
 @dataclass(frozen=True)

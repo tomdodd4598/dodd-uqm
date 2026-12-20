@@ -1,8 +1,9 @@
+import numpy as np
+import random
+
 import assets
 import game
 import helpers
-import numpy as np
-import random
 
 from sprites import Sprite, HUDSprite
 
@@ -43,7 +44,9 @@ class BackgroundSprite(Sprite):
                     self.pos[0] = offset[0] + random.random() * display_size[0]
                 self.pos[1] = offset[1] + helpers.extended_mod(pos_blit[1], display_size[1], self.padding)
 
-            pos_blit = helpers.extended_mod(pos_blit, display_size, self.padding)
+            if not bounded_x or not bounded_y:
+                pos_blit = self.pos - offset
+
             rect_blit = self.rect.copy()
             rect_blit.update(pos_blit[0], pos_blit[1], rect_blit.width, rect_blit.height)
             game.screen.draw(self.image, rect_blit)

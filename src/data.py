@@ -7,6 +7,7 @@ import helpers
 import spaces
 
 from dataclasses import dataclass
+
 from helpers import MinMax
 from thrusters import Thruster
 

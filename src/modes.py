@@ -196,31 +196,25 @@ class SpaceMode(metaclass=ABCMeta):
         return self
 
     def update(self, pressed_keys, dt):
-        ship = self.player_ship
-        bounds = None
+        mode = self
         if not self.paused:
+            ship = self.player_ship
             bounds = self.flight_bounds()
             ship.update(pressed_keys, self.autopilot_position(bounds), dt)
             if self.npc_ships:
                 self.update_npc_ships(dt)
 
-        camera = self.get_camera()
-        self.draw(camera)
-
-        if not self.paused:
             if bounds is not None and np.any(np.abs(ship.pos) > bounds):
-                return self.leave_system()
+                mode = self.leave_system()
+            else:
+                mode = self.check_collisions()
 
-            mode = self.check_collisions()
-            if mode is not self:
-                return mode
-
-        if self.fade is not None:
-            self.fade.update(dt)
-
-        self.draw_search(camera)
-
-        return self
+        camera = mode.get_camera()
+        mode.draw(camera)
+        if mode.fade is not None:
+            mode.fade.update(dt)
+        mode.draw_search(camera)
+        return mode
 
 
 class TrueSpaceMode(SpaceMode, metaclass=ABCMeta):
@@ -322,16 +316,13 @@ class PlanetarySystemMode(TrueSpaceMode):
         self.fade = Fade(self.space.color, 1.0)
         game.clock.tick()
 
-    @property
-    def system_planet_pos(self):
-        return self.solar_system_mode.space_map.element_for(self.planet).sprite.pos
-
     def get_camera(self):
         return -0.5 * game.screen.display_size
 
     def leave_system(self):
-        game.instance.player.set_pos_vel(self.system_planet_pos.copy(), np.zeros(2), self.player_ship.angle, 0.0)
         mode = self.solar_system_mode
+        pos = mode.space_map.element_for(self.planet).sprite.pos.copy()
+        game.instance.player.set_pos_vel(pos, np.zeros(2), self.player_ship.angle, 0.0)
         mode.reset_player()
         mode.set_destination(self.destination)
         mode.fade.counter = 0.0

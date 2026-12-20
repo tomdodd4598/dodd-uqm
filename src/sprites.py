@@ -1,5 +1,6 @@
-import game
 import pygame as pg
+
+import game
 
 from pygame import Surface
 

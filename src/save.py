@@ -6,6 +6,8 @@ import game
 import modes
 
 from collections import Counter
+
+from maps import PlanetarySystemMap
 from player import Player
 
 
@@ -23,14 +25,24 @@ def read_thrusters(line):
 
 def load_mode(line):
     parts = line.split(';;')
-    if parts[0] == 'solar_system':
-        return modes.SolarSystemMode(parts[1])
-    if parts[0] == 'planetary_system':
-        planet_pos = np.array(parts[3].split('&&'), dtype=float)
-        return modes.PlanetarySystemMode(parts[1], int(parts[2]), planet_pos)
-    if parts[0] == 'hyperspace':
+    if line == 'hyperspace':
         return modes.HyperSpaceMode()
-    raise ValueError(f'Unknown saved mode {parts[0]!r}')
+    if parts[0] == 'solar_system':
+        _, name = parts
+        return modes.SolarSystemMode(name)
+    if parts[0] != 'planetary_system':
+        raise ValueError(f'Unknown saved mode {parts[0]!r}')
+
+    _, name, number = parts
+    system = data.systems[name]
+    number = int(number)
+    planet = next((p for p in system.planets if p.number == number), None)
+    if planet is None:
+        raise ValueError(f'Unknown planet {number} in {name}')
+
+    solar_mode = modes.SolarSystemMode(system.name)
+    system_map = PlanetarySystemMap(system, planet, game.instance.time)
+    return modes.PlanetarySystemMode(solar_mode, system_map)
 
 
 def load_game(name):
@@ -72,8 +84,7 @@ def save_mode(mode):
     if isinstance(mode, modes.SolarSystemMode):
         return f'solar_system;;{mode.system.name}'
     if isinstance(mode, modes.PlanetarySystemMode):
-        x, y = mode.system_planet_pos
-        return f'planetary_system;;{mode.solar_system.name};;{mode.planet.number};;{x}&&{y}'
+        return f'planetary_system;;{mode.solar_system.name};;{mode.planet.number}'
     if isinstance(mode, modes.HyperSpaceMode):
         return 'hyperspace'
     raise ValueError(f'Cannot save mode {type(mode).__name__}')
