@@ -7,6 +7,7 @@ import constants
 import game
 import helpers
 import keys
+import vecs
 
 from abc import ABCMeta
 
@@ -32,8 +33,8 @@ class Ship(RotatingSprite, metaclass=ABCMeta):
         raise NotImplementedError
 
     def autopilot_update(self, target_pos, dt):
-        target_dir = helpers.normalize(target_pos - self.pos)
-        mult = 0.5 + 0.5 * np.dot(target_dir, np.array([math.cos(self.angle), math.sin(self.angle)]))
+        target_dir = vecs.normalize(target_pos - self.pos)
+        mult = 0.5 + 0.5 * np.dot(target_dir, self.dir)
         mult **= 24.0
         long_mult = mult
         target_angle = helpers.positive_fmod(math.atan2(target_dir[1], target_dir[0]), constants.two_pi)
