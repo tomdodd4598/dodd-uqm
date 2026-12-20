@@ -152,6 +152,12 @@ class Map:
             return None
         return next(elem for elem in self.elems if elem.body is body)
 
+    def visible_elements(self, camera):
+        return self.elems
+
+    def collision_candidates(self, ship):
+        return self.elems
+
 
 class HyperSpaceMap(Map):
     scale = 1.0
@@ -160,6 +166,17 @@ class HyperSpaceMap(Map):
         super().__init__()
         for system in data.systems.values():
             self.elems.append(HyperSpaceSystemElement(system))
+        self.rects = [elem.sprite.rect for elem in self.elems]
+
+    def elements_in(self, rect):
+        return (self.elems[i] for i in rect.collidelistall(self.rects))
+
+    def visible_elements(self, camera):
+        view = game.screen.display_rect.move(*camera).inflate(2, 2)
+        return self.elements_in(view)
+
+    def collision_candidates(self, ship):
+        return self.elements_in(ship.rect)
 
     def target_for(self, destination):
         return self.element_for(destination.system)

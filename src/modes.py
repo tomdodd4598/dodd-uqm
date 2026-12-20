@@ -146,10 +146,9 @@ class SpaceMode(metaclass=ABCMeta):
     def draw(self, camera):
         game.screen.refresh()
 
-        for sprite in self.background_sprites:
-            sprite.draw(camera)
+        backgrounds.draw(self.background_sprites, camera)
 
-        for elem in self.space_map.elems:
+        for elem in self.space_map.visible_elements(camera):
             elem.draw(camera, self.paused)
 
         for sprite in self.npc_ships:
@@ -181,7 +180,7 @@ class SpaceMode(metaclass=ABCMeta):
             self.npc_ships.discard(self.encounter_ship)
             self.encounter_ship = None
 
-        for elem in self.space_map.elems:
+        for elem in self.space_map.collision_candidates(ship):
             if pg.sprite.collide_circle(ship, elem.sprite):
                 collision = True
                 can_enter = self.can_collide if target is None else target is elem
@@ -277,8 +276,7 @@ class SolarSystemMode(TrueSpaceMode):
             pg.draw.rect(screen.display, edge_color[1], minimap_rect.move(border, border))
             pg.draw.rect(screen.display, self.space.color, screen.minimap_rect)
 
-            for sprite in self.minimap_background_sprites:
-                sprite.draw(camera)
+            backgrounds.draw(self.minimap_background_sprites, camera)
 
             for elem in self.space_map.elems:
                 elem.minimap_draw(camera)

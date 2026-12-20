@@ -1,6 +1,7 @@
 import numpy as np
 import pygame as pg
 
+import assets
 import constants
 import game
 
@@ -10,17 +11,22 @@ from pygame import Surface
 class Sprite(pg.sprite.Sprite):
     def __init__(self, image, scale, pos):
         super().__init__()
-        self.image = image if isinstance(image, Surface) else pg.image.load(image).convert_alpha()
+        self.image = image if isinstance(image, Surface) else assets.load_image(image)
 
-        scaled_rect = self.image.get_rect()
-        if isinstance(scale, (int, float)):
-            self.scale = scale
-        else:
-            image_dim = scaled_rect.width if game.screen.display_min_dim_index == 0 else scaled_rect.height
+        width, height = self.image.get_size()
+        relative = not isinstance(scale, (int, float))
+        if relative:
+            image_dim = width if game.screen.display_min_dim_index == 0 else height
             self.scale = scale[0] * game.screen.display_min_dim / image_dim
+        else:
+            self.scale = scale
+
         if self.scale != 1.0:
-            scaled_size = self.scale * scaled_rect.width, self.scale * scaled_rect.height
-            self.image = pg.transform.smoothscale(self.image, scaled_size)
+            size = int(self.scale * width), int(self.scale * height)
+            if relative or isinstance(image, Surface):
+                self.image = pg.transform.smoothscale(self.image, size)
+            else:
+                self.image = assets.load_scaled_image(image, size)
 
         self.base_image = self.image
         self.pos = pos
@@ -44,13 +50,16 @@ class RotatingSprite(Sprite):
     def __init__(self, image, scale, pos, angle):
         super().__init__(image, scale, pos)
         self.angle = angle
+        self.image_angle = 0.0
         self.set_rect()
         self.radius = self.get_collision_radius()
 
     def set_rect(self):
-        self.image = self.base_image
-        if self.angle != 0.0:
-            self.image = pg.transform.rotate(self.base_image, -self.angle * constants.degs)
+        if self.angle != self.image_angle:
+            self.image = self.base_image
+            if self.angle != 0.0:
+                self.image = pg.transform.rotate(self.base_image, -self.angle * constants.degs)
+            self.image_angle = self.angle
         super().set_rect()
 
 

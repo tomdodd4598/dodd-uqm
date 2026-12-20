@@ -13,43 +13,33 @@ class BackgroundSprite(Sprite):
         super().__init__(image, scale, pos)
         self.dist = dist
         self.rand = rand
-        self.padding = 0
         self.set_rect()
-
-    def set_rect(self):
-        super().set_rect()
-        self.padding = max(*self.image.get_size())
+        self.padding = max(self.rect.size)
 
     def rect_blit(self, camera):
-        pass
-
-    def draw(self, camera):
         if self.dist is None:
-            game.screen.draw(self.image, self.rect)
-        else:
-            offset = camera / self.dist
-            pos_blit = self.pos - offset
-            display_size = game.screen.display_size
+            return self.rect
 
-            bounded_x = helpers.extend_bounded(pos_blit[0], display_size[0], self.padding)
-            bounded_y = helpers.extend_bounded(pos_blit[1], display_size[1], self.padding)
+        dx, dy = camera[0] / self.dist, camera[1] / self.dist
+        x, y = self.pos[0] - dx, self.pos[1] - dy
+        width, height = game.screen.display_width, game.screen.display_height
+        padding = self.padding
+        if x < -padding or x > width + padding:
+            self.pos[0] = dx + helpers.extended_mod(x, width, padding)
+            if self.rand:
+                self.pos[1] = dy + random.random() * height
 
-            if not bounded_x:
-                self.pos[0] = offset[0] + helpers.extended_mod(pos_blit[0], display_size[0], self.padding)
-                if self.rand:
-                    self.pos[1] = offset[1] + random.random() * display_size[1]
+        if y < -padding or y > height + padding:
+            if self.rand:
+                self.pos[0] = dx + random.random() * width
+            self.pos[1] = dy + helpers.extended_mod(y, height, padding)
 
-            if not bounded_y:
-                if self.rand:
-                    self.pos[0] = offset[0] + random.random() * display_size[0]
-                self.pos[1] = offset[1] + helpers.extended_mod(pos_blit[1], display_size[1], self.padding)
+        self.rect.topleft = self.pos[0] - dx, self.pos[1] - dy
+        return self.rect
 
-            if not bounded_x or not bounded_y:
-                pos_blit = self.pos - offset
 
-            rect_blit = self.rect.copy()
-            rect_blit.update(pos_blit[0], pos_blit[1], rect_blit.width, rect_blit.height)
-            game.screen.draw(self.image, rect_blit)
+def draw(sprites, camera):
+    game.screen.display.blits([(sprite.image, sprite.rect_blit(camera)) for sprite in sprites], doreturn=False)
 
 
 class BackgroundStar(BackgroundSprite):
