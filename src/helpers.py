@@ -1,6 +1,5 @@
 import hashlib
 import math
-import numba
 import numpy as np
 import pickle
 
@@ -32,19 +31,12 @@ def rect_edge(direction, half_size):
     return direction / np.max(np.abs(direction) / half_size)
 
 
-@numba.njit
 def extended_mod(x, y, extension):
     return (x + extension) % (y + 2 * extension) - extension
 
 
-@numba.njit
-def extend_bounded(x, y, extension):
-    return not x < -extension and not x > y + extension
-
-
-@numba.njit
 def coords_to_pos(coords):
-    return 500.0 * np.array([coords[0], -coords[1]])
+    return np.array([500.0 * coords[0], -500.0 * coords[1]])
 
 
 def orbit_angle(parent, body, time):
@@ -52,26 +44,22 @@ def orbit_angle(parent, body, time):
     return body.initial_angle + body.direction * rate * time * math.sqrt(parent.mass / body.orbit ** 3)
 
 
-@numba.njit
 def planet_scales(star_radius, orbit, radius):
     orbit_scale = 4.0 * star_radius ** 0.125 * orbit ** constants.inv_3
     radius_scale = (7.16 + radius) / 43.92
     return orbit_scale, radius_scale
 
 
-@numba.njit
 def central_planet_scale(planet_radius):
     return (7.16 + planet_radius) / 32.94
 
 
-@numba.njit
 def moon_scales(planet_radius, orbit, radius):
     orbit_scale = 0.275 * central_planet_scale(planet_radius) * math.sqrt(orbit)
     radius_scale = (7.16 + planet_radius) * (0.56 + radius / planet_radius) / 72.0
     return orbit_scale, radius_scale
 
 
-@numba.njit
 def temperature_color(temperature):
     celsius = temperature - 273.15
     if celsius < -150.0:
@@ -94,7 +82,6 @@ def temperature_color(temperature):
         return 0xff, 0x5f, 0x1f
 
 
-@numba.njit
 def clamped_lerp(a, b, x):
     if x <= 0.0:
         return a
@@ -111,11 +98,6 @@ def each(seq, start):
 
 def positive_fmod(x, y):
     return np.fmod(np.fmod(x, y) + y, y)
-
-
-def normalize(vector):
-    norm = np.linalg.norm(vector)
-    return vector if norm <= 0.0 else vector / norm
 
 
 def deterministic_hash(value):
