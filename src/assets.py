@@ -1,8 +1,21 @@
+import pygame as pg
+
+from functools import cache, lru_cache
 from pathlib import Path
 
 
 root_dir = Path(__file__).resolve().parents[1]
 image_dir = root_dir / 'assets' / 'images'
+
+
+@cache
+def load_image(path):
+    return pg.image.load(path).convert_alpha()
+
+
+@lru_cache(maxsize=256)
+def load_scaled_image(path, size):
+    return pg.transform.smoothscale(load_image(path), size)
 
 
 def get_data(name):
@@ -33,6 +46,7 @@ def get_truespace_star(color):
     return image_dir / 'truespace' / 'stars' / f'{color}.png'
 
 
+@cache
 def get_hyperspace_star(color, size):
     return image_dir / 'hyperspace' / 'stars' / f'{color}-{size}.png'
 
