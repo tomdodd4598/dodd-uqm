@@ -51,17 +51,15 @@ class SpaceMode(metaclass=ABCMeta):
 
     def prepare_entry(self, space_map, margin=0.0):
         angle = self.player_ship.angle
+        direction = np.array([math.cos(angle), math.sin(angle)])
         if self.destination is not None:
             target = space_map.target_for(self.destination)
             if isinstance(target, OrbitingElement):
-                angle = (math.pi + target.orbit_angle) % constants.two_pi
+                direction = -target.sprite.pos
+                angle = math.atan2(direction[1], direction[0]) % constants.two_pi
 
-        x, y = math.cos(angle), math.sin(angle)
-        if abs(x) > abs(y):
-            x = np.sign(x)
-        else:
-            y = np.sign(y)
-        pos = -(space_map.half_size + margin * game.screen.display_size) * [x, y]
+        limit = space_map.half_size - margin * game.screen.display_size
+        pos = -helpers.rect_edge(direction, limit)
         game.instance.player.set_pos_vel(pos, np.zeros(2), angle, 0.0)
 
     def handle_search_key(self, event):
@@ -121,16 +119,16 @@ class SpaceMode(metaclass=ABCMeta):
             text_rect = text_surf.get_rect(centerx=display_rect.centerx, centery=display_rect.centery + 4)
             game.screen.draw(text_surf, text_rect)
 
-    def flight_bounds(self):
-        return None
+    def outside_map_bounds(self):
+        return False
 
-    def autopilot_position(self, bounds):
+    def autopilot_position(self):
         if self.autopilot_target is None:
             return None
         if isinstance(self.autopilot_target, self.entry_type):
             return self.autopilot_target.sprite.pos
 
-        border_x, border_y = bounds
+        border_x, border_y = self.space_map.half_size
         x, y = self.player_ship.pos
         if border_x - abs(x) > border_y - abs(y):
             return np.array([x, 2 * border_y if y > 0 else -2 * border_y])
@@ -209,12 +207,11 @@ class SpaceMode(metaclass=ABCMeta):
         mode = self
         if not self.paused:
             ship = self.player_ship
-            bounds = self.flight_bounds()
-            ship.update(pressed_keys, self.autopilot_position(bounds), dt)
+            ship.update(pressed_keys, self.autopilot_position(), dt)
             if self.npc_ships:
                 self.update_npc_ships(dt)
 
-            if bounds is not None and np.any(np.abs(ship.pos) > bounds):
+            if self.outside_map_bounds():
                 mode = self.leave_system()
             else:
                 mode = self.check_collisions()
@@ -230,24 +227,30 @@ class SpaceMode(metaclass=ABCMeta):
 class TrueSpaceMode(SpaceMode, metaclass=ABCMeta):
     entry_type = PlanetElement
 
-    def __init__(self, space_map, destination, camera_margin=0.0):
+    def __init__(self, space_map, destination):
         super().__init__(spaces.truespace, space_map, destination)
-        self.visible_limit = space_map.half_size + camera_margin * game.screen.display_size
+        self.camera_limit = space_map.half_size - 0.5 * game.screen.display_size
 
-    def flight_bounds(self):
-        return self.visible_limit + 0.5 * max(self.player_ship.rect.size)
+    def get_camera(self):
+        center = np.clip(self.player_ship.pos, -self.camera_limit, self.camera_limit)
+        return center - game.screen.display_center
+
+    def outside_map_bounds(self):
+        rect = self.player_ship.rect_blit(self.get_camera())
+        return not rect.colliderect(game.screen.display_rect)
 
     def restore_position(self):
-        ship = self.player_ship
-        if np.any(np.abs(ship.pos) > self.flight_bounds()):
-            limit = np.minimum(self.space_map.half_size, self.visible_limit - 0.5 * max(ship.rect.size))
-            ship.pos[:] = np.clip(ship.pos, -limit, limit)
+        if self.outside_map_bounds():
+            ship = self.player_ship
+            camera = self.get_camera()
+            rect = ship.rect_blit(camera).clamp(game.screen.display_rect)
+            ship.pos[:] = camera + rect.center
             ship.set_rect()
 
 
 class SolarSystemMode(TrueSpaceMode):
     def __init__(self, system_map, destination=None):
-        super().__init__(system_map, destination, camera_margin=0.5)
+        super().__init__(system_map, destination)
         self.minimap_background_sprites = set()
         game.instance.player.visited_systems.add(self.system.name.upper())
         random.seed(helpers.deterministic_hash(self.system.name))
@@ -259,11 +262,6 @@ class SolarSystemMode(TrueSpaceMode):
             self.minimap_background_sprites.add(backgrounds.random_truespace_minimap_background_star(0.5 * bg_scale))
         self.fade = Fade(self.space.color, 1.0 / sqrt_scale)
         game.clock.tick()
-
-    def get_camera(self):
-        half_size = self.space_map.half_size
-        padded_pos = np.clip(self.player_ship.pos, -half_size, half_size)
-        return padded_pos - 0.5 * game.screen.display_size
 
     def draw(self, camera):
         super().draw(camera)
@@ -286,9 +284,9 @@ class SolarSystemMode(TrueSpaceMode):
                 elem.minimap_draw(camera)
 
             for sprite in self.npc_ships:
-                sprite.minimap_draw(self.space_map.minimap_scale)
+                sprite.minimap_draw(self.space_map)
 
-            self.player_ship.minimap_draw(self.space_map.minimap_scale)
+            self.player_ship.minimap_draw(self.space_map)
 
     def leave_system(self):
         pos = helpers.coords_to_pos(self.system.coords)
@@ -310,9 +308,6 @@ class PlanetarySystemMode(TrueSpaceMode):
         self.background_sprites = solar_system_mode.background_sprites
         self.fade = Fade(self.space.color, 1.0)
         game.clock.tick()
-
-    def get_camera(self):
-        return -0.5 * game.screen.display_size
 
     def leave_system(self):
         mode = self.solar_system_mode
@@ -361,7 +356,7 @@ class HyperSpaceMode(SpaceMode):
                 break
 
     def get_camera(self):
-        return self.player_ship.pos - 0.5 * game.screen.display_size
+        return self.player_ship.pos - game.screen.display_center
 
     def enter(self, elem):
         system_map = SolarSystemMap(elem.body, game.instance.time)

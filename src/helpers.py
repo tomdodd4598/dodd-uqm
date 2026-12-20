@@ -3,7 +3,6 @@ import math
 import numba
 import numpy as np
 import pickle
-import pygame as pg
 
 import constants
 
@@ -29,11 +28,8 @@ def to_letter(x):
     return chr(64 + x)
 
 
-def rotate(image, rect, angle, center=None):
-    if angle != 0.0:
-        image = pg.transform.rotate(image, -angle * constants.degs)
-    rect = image.get_rect(center=rect.topleft if center is None else center)
-    return image, rect
+def rect_edge(direction, half_size):
+    return direction / np.max(np.abs(direction) / half_size)
 
 
 @numba.njit

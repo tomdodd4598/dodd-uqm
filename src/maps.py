@@ -12,7 +12,7 @@ import keys
 
 from pygame import Rect, Surface
 
-from sprites import Sprite, HUDSprite
+from sprites import RotatingSprite, HUDSprite
 
 
 color_map = {
@@ -47,10 +47,11 @@ class HyperSpaceSystemElement(Element):
 
 
 class SolarSystemStarElement(Element):
-    def __init__(self, system, scale, minimap_scale):
+    def __init__(self, space_map, scale):
+        system = space_map.system
         image = assets.get_truespace_star(color_map[system.color])
         super().__init__(system, image, (scale,), np.zeros(2))
-        self.minimap_sprite = HUDSprite(image, (minimap_scale * scale,), game.screen.minimap_center)
+        self.minimap_sprite = HUDSprite(image, (space_map.minimap_scale * scale,), space_map.minimap_pos(self.sprite.pos))
 
     def minimap_draw(self, camera):
         self.minimap_sprite.draw(camera)
@@ -82,11 +83,12 @@ class OrbitingElement(PlanetElement):
         self.orbit_size = scale * orbit_scale * game.screen.display_size
         pos = self.orbit_size * [math.cos(self.orbit_angle), math.sin(self.orbit_angle)]
         super().__init__(body, scale * radius_scale, pos)
-        self.ellipse_rect = Rect(-self.orbit_size, 2.0 * self.orbit_size)
+        self.ellipse_rect = Rect((0, 0), np.rint(2.0 * self.orbit_size))
+        self.ellipse_rect.center = (0, 0)
         self.pulse_frequency = 0.25 / math.sqrt(radius_scale)
 
     def draw(self, camera, paused):
-        rect = self.ellipse_rect.move(-camera[0], -camera[1])
+        rect = self.ellipse_rect.move(*np.rint(-camera))
         pg.draw.ellipse(game.screen.display, self.ellipse_color, rect, 1)
         super().draw(camera, paused)
         if not paused and keys.contains_number(pg.key.get_pressed(), self.body.number):
@@ -100,13 +102,11 @@ class OrbitingElement(PlanetElement):
             pg.draw.ellipse(game.screen.display, self.ellipse_color, rect.inflate(16, 16), thickness)
             return
 
-        cx, cy = rect.center
-        half_width, half_height = 0.5 * game.screen.display_size
-        x_ratio = 1.0 if cx == half_width else abs(half_width / (cx - half_width))
-        y_ratio = 1.0 if cy == half_height else abs(half_height / (cy - half_height))
-        ratio = min(x_ratio, y_ratio)
-        rect.centerx = half_width + ratio * (cx - half_width)
-        rect.centery = half_height + ratio * (cy - half_height)
+        center = game.screen.display_center
+        direction = self.sprite.pos - camera - center
+        limit = 0.5 * (game.screen.display_size - rect.size)
+        rect.center = np.rint(center + helpers.rect_edge(direction, limit))
+        rect.clamp_ip(game.screen.display_rect)
 
         surf = Surface(rect.size, pg.SRCALPHA)
         pg.draw.ellipse(surf, (*self.ellipse_color, int(159.375 + 95.625 * pulse)), surf.get_rect())
@@ -114,38 +114,25 @@ class OrbitingElement(PlanetElement):
 
 
 class SolarSystemPlanetElement(OrbitingElement):
-    def __init__(self, system, planet, time, scale, minimap_scale):
+    def __init__(self, space_map, planet, time):
+        system = space_map.system
         orbit_scale, radius_scale = helpers.planet_scales(system.radius, planet.orbit, planet.radius)
-        super().__init__(system, planet, time, scale, orbit_scale, radius_scale)
+        super().__init__(system, planet, time, space_map.scale, orbit_scale, radius_scale)
 
-        factor = game.screen.minimap_size_mult * minimap_scale
-        orbit_size = factor * self.orbit_size
-        pos = game.screen.minimap_center + factor * self.sprite.pos
-        sprite_scale = scale * radius_scale
-        self.minimap_sprite = HUDSprite(self.image_path, (minimap_scale * sprite_scale,), pos)
-        self.minimap_ellipse_rect = Rect(game.screen.minimap_center - orbit_size, 2.0 * orbit_size)
+        orbit_size = space_map.minimap_scale * self.orbit_size
+        self.minimap_ellipse_rect = Rect((0, 0), np.rint(2.0 * orbit_size))
+        self.minimap_ellipse_rect.center = game.screen.minimap_rect.center
+        sprite_scale = max(4.0 / game.screen.display_min_dim, space_map.minimap_scale * space_map.scale * radius_scale)
+        self.minimap_sprite = HUDSprite(self.image_path, (sprite_scale,), space_map.minimap_pos(self.sprite.pos))
 
     def minimap_draw(self, camera):
         pg.draw.ellipse(game.screen.display, self.ellipse_color, self.minimap_ellipse_rect, 1)
         self.minimap_sprite.draw(camera)
 
 
-class ElementSprite(Sprite):
-    def __init__(self, image, scale, pos, angle):
-        super().__init__(image, scale, pos)
-        self.angle = angle
-        self.set_rect()
-        self.radius = self.get_collision_radius()
-
-    def set_rect(self):
-        super().set_rect()
-        self.image, self.rect = helpers.rotate(self.base_image, self.rect, self.angle, self.rect.center)
-
+class ElementSprite(RotatingSprite):
     def get_collision_radius(self):
         return 0.5 * super().get_collision_radius()
-
-    def rect_blit(self, camera):
-        return self.rect.move(-camera[0], -camera[1])
 
 
 def get_body_limits(bodies, orbit, radius):
@@ -184,14 +171,16 @@ class SolarSystemMap(Map):
         star_scale = (2.0 * system.radius ** constants.inv_3) ** constants.inv_3
         self.scale = 1.0 / (star_scale * star_scale)
         orbit, radius = get_body_limits(system.planets, 0.025 * math.sqrt(system.radius), 0.16)
-        orbit_scale, radius_scale = helpers.planet_scales(system.radius, orbit, radius)
-        self.half_size = self.scale * (game.screen.display_size * orbit_scale + 2.0 * radius_scale)
-        minimap_factor = 1.0 / (orbit_scale + 2.0 * radius_scale)
-        self.minimap_scale = minimap_factor / self.scale
+        orbit_scale, _ = helpers.planet_scales(system.radius, orbit, radius)
+        self.half_size = (self.scale * orbit_scale + 0.5) * game.screen.display_size
+        self.minimap_scale = min(game.screen.minimap_half_size / self.half_size)
 
-        self.elems.append(SolarSystemStarElement(system, star_scale, minimap_factor))
+        self.elems.append(SolarSystemStarElement(self, star_scale))
         for planet in system.planets:
-            self.elems.append(SolarSystemPlanetElement(system, planet, time, self.scale, self.minimap_scale))
+            self.elems.append(SolarSystemPlanetElement(self, planet, time))
+
+    def minimap_pos(self, pos):
+        return np.rint(game.screen.minimap_rect.center + self.minimap_scale * pos)
 
     def target_for(self, destination):
         if destination.system is not self.system:

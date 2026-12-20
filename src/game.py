@@ -14,6 +14,7 @@ class Screen:
         self.display_width = float(self.display.get_width())
         self.display_height = float(self.display.get_height())
         self.display_size = np.array([self.display_width, self.display_height])
+        self.display_center = np.array(self.display_rect.center)
         self.display_min_dim = min(self.display_width, self.display_height)
         self.display_max_dim = max(self.display_width, self.display_height)
         self.display_min_dim_index = 1 if self.display_min_dim == self.display_height else 0
@@ -21,10 +22,9 @@ class Screen:
 
         self.background_color = (0, 0, 0)
 
-        self.minimap_size_mult = 0.375
-        self.minimap_center = 0.5 * self.display_size
-        self.minimap_half_size = self.minimap_size_mult * self.display_size
-        self.minimap_rect = Rect(self.minimap_center - self.minimap_half_size, 2.0 * self.minimap_half_size)
+        self.minimap_rect = Rect((0, 0), 0.75 * self.display_size)
+        self.minimap_rect.center = self.display_rect.center
+        self.minimap_half_size = 0.5 * np.array(self.minimap_rect.size)
         self.minimap_border = 0.015625 * self.display_min_dim
 
     def refresh(self):
