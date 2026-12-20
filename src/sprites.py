@@ -19,6 +19,7 @@ class Sprite(pg.sprite.Sprite):
             scaled_size = self.scale * scaled_rect.width, self.scale * scaled_rect.height
             self.image = pg.transform.smoothscale(self.image, scaled_size)
 
+        self.base_image = self.image
         self.pos = pos
 
     def set_rect_pos(self):
@@ -29,7 +30,7 @@ class Sprite(pg.sprite.Sprite):
         self.set_rect_pos()
 
     def get_collision_radius(self):
-        return 0.5 * max(self.rect.width, self.rect.height)
+        return 0.5 * max(self.base_image.get_size())
 
     def rect_blit(self, camera):
         raise NotImplementedError

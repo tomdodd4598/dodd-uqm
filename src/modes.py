@@ -183,9 +183,7 @@ class SpaceMode(metaclass=ABCMeta):
         for npc_ship in self.npc_ships:
             if not pg.sprite.collide_rect(ship, npc_ship):
                 continue
-            player_mask = pg.mask.from_surface(ship.image)
-            npc_mask = pg.mask.from_surface(npc_ship.image)
-            if player_mask.overlap(npc_mask, npc_ship.pos - ship.pos):
+            if pg.sprite.collide_mask(ship, npc_ship) is not None:
                 collision = True
                 if self.can_collide:
                     self.stop_player()
@@ -311,30 +309,22 @@ class SolarSystemMode(TrueSpaceMode):
         system_map = PlanetarySystemMap(self.system, elem.planet, game.instance.time)
         self.prepare_entry(system_map)
         self.player_ship = None
-        return PlanetarySystemMode(self, system_map, elem.sprite.pos.copy(), self.destination)
+        return PlanetarySystemMode(self, system_map, self.destination)
 
 
 class PlanetarySystemMode(TrueSpaceMode):
-    def __init__(self, solar_system, planet_info, system_planet_pos, destination=None):
-        self.solar_system_mode = SolarSystemMode(solar_system) if isinstance(solar_system, str) else solar_system
-        self.solar_system_map = self.solar_system_mode.space_map
-        self.solar_system = self.solar_system_map.system
-        if isinstance(planet_info, int):
-            self.planet = self.solar_system.planets[planet_info - 1]
-            planetary_system_map = PlanetarySystemMap(self.solar_system, self.planet, game.instance.time)
-        else:
-            self.planet = planet_info.planet
-            planetary_system_map = planet_info
+    def __init__(self, solar_system_mode, planetary_system_map, destination=None):
         super().__init__(planetary_system_map, destination)
-        self.system_planet_pos = system_planet_pos
-        self.background_sprites = self.solar_system_mode.background_sprites
+        self.solar_system_mode = solar_system_mode
+        self.solar_system = solar_system_mode.system
+        self.planet = planetary_system_map.planet
+        self.background_sprites = solar_system_mode.background_sprites
         self.fade = Fade(self.space.color, 1.0)
         game.clock.tick()
 
-    def restore_position(self):
-        super().restore_position()
-        if np.any(np.abs(self.system_planet_pos) > self.solar_system_mode.map_half_size):
-            self.system_planet_pos = self.solar_system_map.element_for(self.planet).sprite.pos.copy()
+    @property
+    def system_planet_pos(self):
+        return self.solar_system_mode.space_map.element_for(self.planet).sprite.pos
 
     def get_camera(self):
         return -0.5 * game.screen.display_size
@@ -350,6 +340,7 @@ class PlanetarySystemMode(TrueSpaceMode):
     def enter(self, elem):
         self.set_destination(None)
         self.player_ship.pos = elem.sprite.pos.copy()
+        self.player_ship.set_rect()
         self.stop_player()
         return self
 

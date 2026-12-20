@@ -15,7 +15,6 @@ from sprites import Sprite
 class Ship(Sprite, metaclass=ABCMeta):
     def __init__(self, image, scale, pos, space, engine, mass, moi, area, vel, angle, ang_vel):
         super().__init__(image, scale, pos)
-        self.base_image = self.image
         self.space = space
         self.engine = engine
         self.mass = mass
