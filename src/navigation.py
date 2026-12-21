@@ -11,6 +11,13 @@ class Destination:
     planet: Optional[PlanetData] = None
     moon: Optional[PlanetData] = None
 
+    def next_body(self, system, planet):
+        if self.system is not system:
+            return self.system
+        if self.planet is not planet:
+            return self.planet
+        return self.moon
+
 
 def get_body_names(system):
     names = {}

@@ -12,7 +12,7 @@ import keys
 
 from pygame import Rect, Surface
 
-from sprites import RotatingSprite, HUDSprite
+from sprites import RotatingSprite, HUDSprite, screen_scale
 
 
 color_map = {
@@ -49,9 +49,10 @@ class HyperSpaceSystemElement(Element):
 class SolarSystemStarElement(Element):
     def __init__(self, space_map, scale):
         system = space_map.system
-        image = assets.get_truespace_star(color_map[system.color])
-        super().__init__(system, image, (scale,), np.zeros(2))
-        self.minimap_sprite = HUDSprite(image, (space_map.minimap_scale * scale,), space_map.minimap_pos(self.sprite.pos))
+        image = assets.load_image(assets.get_truespace_star(color_map[system.color]))
+        super().__init__(system, image, screen_scale(image, scale), np.zeros(2))
+        minimap_scale = screen_scale(image, space_map.minimap_scale * scale)
+        self.minimap_sprite = HUDSprite(image, minimap_scale, space_map.minimap_pos(self.sprite.pos))
 
     def minimap_draw(self, camera):
         self.minimap_sprite.draw(camera)
@@ -59,8 +60,8 @@ class SolarSystemStarElement(Element):
 
 class PlanetElement(Element):
     def __init__(self, body, scale, pos):
-        self.image_path = assets.get_planet(body.type_name, body.orbit)
-        super().__init__(body, self.image_path, (scale,), pos, body.tilt * constants.rads)
+        self.image = assets.load_image(assets.get_planet(body.type_name, body.orbit))
+        super().__init__(body, self.image, screen_scale(self.image, scale), pos, body.tilt * constants.rads)
         self.ellipse_color = helpers.temperature_color(body.temperature)
 
 
@@ -123,7 +124,7 @@ class SolarSystemPlanetElement(OrbitingElement):
         self.minimap_ellipse_rect = Rect((0, 0), np.rint(2.0 * orbit_size))
         self.minimap_ellipse_rect.center = game.screen.minimap_rect.center
         sprite_scale = max(4.0 / game.screen.display_min_dim, space_map.minimap_scale * space_map.scale * radius_scale)
-        self.minimap_sprite = HUDSprite(self.image_path, (sprite_scale,), space_map.minimap_pos(self.sprite.pos))
+        self.minimap_sprite = HUDSprite(self.image, screen_scale(self.image, sprite_scale), space_map.minimap_pos(self.sprite.pos))
 
     def minimap_draw(self, camera):
         pg.draw.ellipse(game.screen.display, self.ellipse_color, self.minimap_ellipse_rect, 1)
@@ -143,14 +144,13 @@ def get_body_limits(bodies, orbit, radius):
 
 
 class Map:
-    def __init__(self, system=None):
+    def __init__(self, system=None, planet=None):
         self.system = system
+        self.planet = planet
         self.elems = []
 
     def element_for(self, body):
-        if body is None:
-            return None
-        return next(elem for elem in self.elems if elem.body is body)
+        return next((elem for elem in self.elems if elem.body is body), None)
 
     def visible_elements(self, camera):
         return self.elems
@@ -178,9 +178,6 @@ class HyperSpaceMap(Map):
     def collision_candidates(self, ship):
         return self.elements_in(ship.rect)
 
-    def target_for(self, destination):
-        return self.element_for(destination.system)
-
 
 class SolarSystemMap(Map):
     def __init__(self, system, time):
@@ -199,16 +196,10 @@ class SolarSystemMap(Map):
     def minimap_pos(self, pos):
         return np.rint(game.screen.minimap_rect.center + self.minimap_scale * pos)
 
-    def target_for(self, destination):
-        if destination.system is not self.system:
-            return destination.system
-        return self.element_for(destination.planet)
-
 
 class PlanetarySystemMap(Map):
     def __init__(self, system, planet, time):
-        super().__init__(system)
-        self.planet = planet
+        super().__init__(system, planet)
         orbit, radius = get_body_limits(planet.moons, 15.0 * planet.radius ** 0.125, 0.08 * planet.radius)
         orbit_scale, radius_scale = helpers.moon_scales(planet.radius, orbit, radius)
         self.scale = 0.5 / (orbit_scale + radius_scale)
@@ -218,10 +209,3 @@ class PlanetarySystemMap(Map):
         for moon in planet.moons:
             orbit_scale, radius_scale = helpers.moon_scales(planet.radius, moon.orbit, moon.radius)
             self.elems.append(OrbitingElement(planet, moon, time, self.scale, orbit_scale, radius_scale))
-
-    def target_for(self, destination):
-        if destination.system is not self.system:
-            return destination.system
-        if destination.planet is not self.planet:
-            return destination.planet
-        return self.element_for(destination.moon)
