@@ -7,11 +7,16 @@ import constants
 from pygame import Rect
 from pygame.time import Clock
 
+from hud import HUD
+
 
 class Screen:
     def __init__(self):
         self.display = pg.display.set_mode((0, 0))
+        self.hud = HUD(self.display)
         self.display_rect = self.display.get_rect()
+        top = self.hud.bar.get_height()
+        self.view_rect = Rect(0, top, self.display_rect.width, self.display_rect.height - top)
         self.display_width = float(self.display.get_width())
         self.display_height = float(self.display.get_height())
         self.display_size = np.array([self.display_width, self.display_height])

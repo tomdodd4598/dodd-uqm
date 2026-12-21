@@ -10,6 +10,7 @@ import game
 import helpers
 import keys
 
+from functools import cached_property
 from pygame import Rect, Surface
 
 from sprites import RotatingSprite, HUDSprite, screen_scale
@@ -36,7 +37,7 @@ class Element:
         self.body = body
         self.sprite = ElementSprite(image, scale, pos, angle)
 
-    def draw(self, camera, paused):
+    def draw(self, camera):
         self.sprite.draw(camera)
 
 
@@ -73,9 +74,9 @@ class CentralPlanetElement(PlanetElement):
         self.line_pos = display_mult * np.array([game.screen.display_width * math.sin(angle),
                                                  -game.screen.display_height * math.cos(angle)])
 
-    def draw(self, camera, paused):
+    def draw(self, camera):
         pg.draw.line(game.screen.display, self.ellipse_color, self.line_pos - camera, -self.line_pos - camera, 1)
-        super().draw(camera, paused)
+        super().draw(camera)
 
 
 class OrbitingElement(PlanetElement):
@@ -88,30 +89,57 @@ class OrbitingElement(PlanetElement):
         self.ellipse_rect.center = (0, 0)
         self.pulse_frequency = 0.25 / math.sqrt(radius_scale)
 
-    def draw(self, camera, paused):
+    def draw(self, camera):
         rect = self.ellipse_rect.move(*np.rint(-camera))
         pg.draw.ellipse(game.screen.display, self.ellipse_color, rect, 1)
-        super().draw(camera, paused)
-        if not paused and keys.contains_number(pg.key.get_pressed(), self.body.number):
-            self.highlight(camera)
+        super().draw(camera)
 
-    def highlight(self, camera):
+    @cached_property
+    def name_label(self):
+        text = game.screen.hud.font.render(self.body.name.upper(), True, (207, 235, 255))
+        padding = max(2, text.get_height() // 5)
+        label = Surface((text.get_width() + 4 * padding, text.get_height() + 2 * padding), pg.SRCALPHA)
+        label.fill((16, 26, 41, 235))
+        label.fill(self.ellipse_color, (0, 0, padding, label.get_height()))
+        label.blit(text, (2 * padding, padding))
+        return label
+
+    def draw_name(self, marker, bounds, occupied):
+        label = self.name_label
+        gap = max(2, label.get_height() // 6)
+        positions = [
+            label.get_rect(midtop=(marker.centerx, marker.bottom + gap)),
+            label.get_rect(midbottom=(marker.centerx, marker.top - gap)),
+            label.get_rect(midleft=(marker.right + gap, marker.centery)),
+            label.get_rect(midright=(marker.left - gap, marker.centery)),
+        ]
+        for position in positions:
+            position.clamp_ip(bounds)
+        rect = min(positions, key=lambda r: (r.colliderect(marker), len(r.collidelistall(occupied))))
+        game.screen.draw(label, rect)
+        return rect
+
+    def highlight(self, camera, minimap=False):
         pulse = math.sin(16.0 * self.pulse_frequency * pt.time())
-        rect = self.sprite.rect_blit(camera)
-        if rect.colliderect(game.screen.display_rect):
+        rect = self.minimap_sprite.rect if minimap else self.sprite.rect_blit(camera)
+        if rect.colliderect(game.screen.view_rect):
+            rect = rect.inflate(16, 16)
             thickness = int(2.5 + 1.5 * pulse)
-            pg.draw.ellipse(game.screen.display, self.ellipse_color, rect.inflate(16, 16), thickness)
-            return
+            pg.draw.ellipse(game.screen.display, self.ellipse_color, rect, thickness)
+            return rect
 
         center = game.screen.display_center
         direction = self.sprite.pos - camera - center
         limit = 0.5 * (game.screen.display_size - rect.size)
+        if direction[1] < 0:
+            limit[1] -= game.screen.view_rect.top
         rect.center = np.rint(center + helpers.rect_edge(direction, limit))
-        rect.clamp_ip(game.screen.display_rect)
+        rect.clamp_ip(game.screen.view_rect)
 
         surf = Surface(rect.size, pg.SRCALPHA)
         pg.draw.ellipse(surf, (*self.ellipse_color, int(159.375 + 95.625 * pulse)), surf.get_rect())
         game.screen.draw(surf, rect)
+        return rect
 
 
 class SolarSystemPlanetElement(OrbitingElement):
@@ -157,6 +185,18 @@ class Map:
 
     def collision_candidates(self, ship):
         return self.elems
+
+    def draw_highlights(self, camera, pressed_keys, minimap):
+        minimap = minimap and self.planet is None
+        bounds = game.screen.minimap_rect if minimap else game.screen.view_rect
+        highlights = []
+        for elem in self.elems:
+            if isinstance(elem, OrbitingElement) and keys.contains_number(pressed_keys, elem.body.number):
+                highlights.append((elem, elem.highlight(camera, minimap)))
+
+        occupied = [rect for _, rect in highlights]
+        for elem, rect in highlights:
+            occupied.append(elem.draw_name(rect, bounds, occupied))
 
 
 class HyperSpaceMap(Map):

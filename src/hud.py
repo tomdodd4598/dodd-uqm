@@ -1,0 +1,105 @@
+import math
+import pygame as pg
+
+import constants
+import helpers
+import spaces
+
+from datetime import timedelta
+
+
+background_colors = {
+    spaces.truespace: ((16, 26, 41), (6, 18, 29)),
+    spaces.hyperspace: ((66, 22, 30), (40, 11, 19)),
+    spaces.quasispace: ((10, 48, 34), (4, 30, 20)),
+}
+
+
+def location_name(mode):
+    if mode.system is None:
+        return mode.space.name.capitalize()
+    if mode.planet is None:
+        return mode.system.name
+    if mode.ignored_element is not None:
+        return mode.ignored_element.body.name
+    return mode.planet.name
+
+
+def autopilot_name(mode):
+    destination = mode.destination
+    if destination is not None:
+        return (destination.moon or destination.planet or destination.system).name
+    if mode.autopilot_target is not None:
+        return mode.autopilot_target.body.name
+    return None
+
+
+def autopilot_distance(mode):
+    destination = mode.destination
+    if destination is None or destination.system is mode.system:
+        return None
+    origin = mode.system.coords if mode.system is not None else helpers.pos_to_coords(mode.player_ship.pos)
+    return math.dist(origin, destination.system.coords)
+
+
+def coordinates(mode):
+    if mode.system is None:
+        x, y = helpers.pos_to_coords(mode.player_ship.pos)
+        x = round(float(x), 1) or 0.0
+        y = round(float(y), 1) or 0.0
+    else:
+        x, y = mode.system.coords
+    return f'{x:05.1f} : {y:05.1f}'
+
+
+class HUD:
+    def __init__(self, display):
+        self.display = display
+        width, height = display.get_size()
+        size = max(10, round(min(width / 44, height / 34)))
+        self.font = pg.font.SysFont('Consolas', size, bold=True)
+        self.bar = pg.Surface((width, self.font.get_height() + 2 * (size // 5)), pg.SRCALPHA)
+        self.state = None
+
+    def draw(self, mode, days):
+        name = autopilot_name(mode)
+        if name is None:
+            name = location_name(mode)
+            color = (207, 235, 255)
+        else:
+            distance = autopilot_distance(mode)
+            if distance is not None:
+                name = f'{name} ({distance:.1f})'
+            color = (190, 107, 42) if pg.time.get_ticks() // 500 % 2 else (255, 224, 113)
+        state = name, color, coordinates(mode), days, mode.space
+        if state != self.state:
+            self.render(*state)
+            self.state = state
+        self.display.blit(self.bar, (0, 0))
+
+    def render(self, name, color, coords, days, space):
+        width, height = self.bar.get_size()
+        half = height // 2
+        y = half + height // 16 - 1
+        background, inset = background_colors[space]
+        self.bar.fill((*background, 225))
+        pg.draw.line(self.bar, (87, 114, 138), (0, height - 2), (width, height - 2))
+        pg.draw.line(self.bar, (5, 9, 17), (0, height - 1), (width, height - 1))
+
+        date = constants.start_date + timedelta(days=days)
+        calendar = self.font.render(date.strftime('%d %b %Y').upper(), True, (255, 216, 149))
+        self.bar.blit(calendar, calendar.get_rect(midright=(width - half, y)))
+
+        position = self.font.render(coords, True, (114, 239, 231))
+        span = position.get_width() // 2 + height
+        label = self.font.render(name.upper(), True, color)
+        available = max(1, width - calendar.get_width() - 2 * (span + height))
+        if label.get_width() > available:
+            label = pg.transform.smoothscale(label, (available, label.get_height()))
+        self.bar.blit(label, label.get_rect(midleft=(half, y)))
+
+        x = max(width // 2, label.get_width() + height + span)
+        self.bar.fill((*inset, 240), (x - span, 0, 2 * span, height - 2))
+        for edge in (x - span, x + span):
+            pg.draw.line(self.bar, (77, 150, 167), (edge, 0), (edge, height - 2))
+        self.bar.blit(position, position.get_rect(center=(x, y)))

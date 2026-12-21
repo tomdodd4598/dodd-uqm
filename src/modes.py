@@ -143,7 +143,7 @@ class SpaceMode:
         backgrounds.draw(self.background_sprites, camera)
 
         for elem in self.space_map.visible_elements(camera):
-            elem.draw(camera, self.paused)
+            elem.draw(camera)
 
         for sprite in self.npc_ships:
             sprite.draw(camera)
@@ -206,8 +206,11 @@ class SpaceMode:
 
         camera = mode.get_camera()
         mode.draw(camera)
+        if not mode.paused and mode.system is not None:
+            mode.space_map.draw_highlights(camera, pressed_keys, mode.minimap)
         if mode.fade is not None:
             mode.fade.update(dt)
+        game.screen.hud.draw(mode, game.instance.time)
         mode.draw_search(camera)
         return mode
 

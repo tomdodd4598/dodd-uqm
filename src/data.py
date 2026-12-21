@@ -1,6 +1,7 @@
 import numpy as np
 
 import assets
+import constants
 import helpers
 import spaces
 
@@ -221,7 +222,7 @@ def load_races():
         side = parts[1]
         ship = parts[2]
         soi_pos = helpers.coords_to_pos((float(parts[3]), float(parts[4])))
-        soi_radius = 500.0 * float(parts[5])
+        soi_radius = constants.hyperspace_coord_scale * float(parts[5])
 
         races[race_name] = RaceData(race_name, side, ship, soi_pos, soi_radius)
 

@@ -22,7 +22,11 @@ def extended_mod(x, y, extension):
 
 
 def coords_to_pos(coords):
-    return np.array([500.0 * coords[0], -500.0 * coords[1]])
+    return constants.hyperspace_coord_scale * np.array([coords[0], -coords[1]])
+
+
+def pos_to_coords(pos):
+    return np.array([pos[0], -pos[1]]) / constants.hyperspace_coord_scale
 
 
 def orbit_angle(parent, body, time):
