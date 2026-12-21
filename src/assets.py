@@ -30,18 +30,6 @@ def get_background_star(name, space):
     return image_dir / space / 'background' / f'star-{name}.png'
 
 
-def get_truespace_background_star(name):
-    return get_background_star(name, 'truespace')
-
-
-def get_hyperspace_background_star(name):
-    return get_background_star(name, 'hyperspace')
-
-
-def get_quasispace_background_star(name):
-    return get_background_star(name, 'quasispace')
-
-
 def get_truespace_star(color):
     return image_dir / 'truespace' / 'stars' / f'{color}.png'
 
