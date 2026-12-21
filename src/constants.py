@@ -1,5 +1,8 @@
 import numpy as np
 
+max_frame_rate = 1000
+min_tick_rate = 100
+
 inv_3 = 1.0 / 3.0
 inv_6 = 1.0 / 6.0
 

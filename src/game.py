@@ -2,6 +2,7 @@ import numpy as np
 import pygame as pg
 
 import assets
+import constants
 
 from pygame import Rect
 from pygame.time import Clock
@@ -18,7 +19,6 @@ class Screen:
         self.display_min_dim = min(self.display_width, self.display_height)
         self.display_max_dim = max(self.display_width, self.display_height)
         self.display_min_dim_index = 1 if self.display_min_dim == self.display_height else 0
-        self.display_max_dim_index = 1 if self.display_max_dim == self.display_height else 0
 
         self.background_color = (0, 0, 0)
 
@@ -53,11 +53,11 @@ search_font: pg.font.Font
 
 def loop():
     while True:
-        dt = 0.001 * clock.tick(1000)
+        dt = 0.001 * clock.tick(constants.max_frame_rate)
         for event in pg.event.get():
             if event.type == pg.QUIT:
                 return
-            instance.mode = instance.mode.handle_event(event)
+            instance.mode.handle_event(event)
 
         if dt == 0.0:
             continue

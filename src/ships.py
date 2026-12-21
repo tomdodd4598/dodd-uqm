@@ -5,43 +5,38 @@ import time as pt
 
 import constants
 import game
-import helpers
 import keys
 import vecs
-
-from abc import ABCMeta
 
 from sprites import Sprite, RotatingSprite
 
 
-class Ship(RotatingSprite, metaclass=ABCMeta):
-    def __init__(self, image, scale, pos, space, engine, mass, moi, area, vel, angle, ang_vel):
+class Ship(RotatingSprite):
+    def __init__(self, image, scale, pos, space, engine, ship_data, angle):
         super().__init__(image, scale, pos, angle)
         self.space = space
         self.engine = engine
-        self.mass = mass
-        self.moi = moi
-        self.area = area
-        self.vel = vel
-        self.ang_vel = ang_vel
-        self.dir = np.array([np.cos(angle), np.sin(angle)])
+        self.mass = ship_data.mass
+        self.moi = ship_data.moi
+        self.area = ship_data.area
+        self.vel = np.zeros(2)
+        self.ang_vel = 0.0
+        self.update_dir()
 
     def get_collision_radius(self):
         return constants.inv_sqrt2 * super().get_collision_radius()
 
-    def update(self, pressed, target_pos, dt):
-        raise NotImplementedError
+    def move(self, lat_mult, long_mult, strafe, damp, dt):
+        self.engine.update_ship(self, lat_mult, long_mult, strafe, damp, dt)
+        self.update_dir()
+        self.set_rect()
 
     def autopilot_update(self, target_pos, dt):
         target_dir = vecs.normalize(target_pos - self.pos)
-        mult = 0.5 + 0.5 * np.dot(target_dir, self.dir)
-        mult **= 24.0
-        long_mult = mult
-        target_angle = helpers.positive_fmod(math.atan2(target_dir[1], target_dir[0]), constants.two_pi)
-        angle_diff = np.fmod(constants.two_pi + target_angle - self.angle, constants.two_pi)
-        lat_mult = 1.0 - mult if angle_diff < math.pi else mult - 1.0
-        modifier1, modifier2 = False, True
-        self.engine.update_ship(self, self.space, lat_mult, long_mult, modifier1, modifier2, dt)
+        long_mult = (0.5 + 0.5 * np.dot(target_dir, self.dir)) ** 24.0
+        angle_diff = (math.atan2(target_dir[1], target_dir[0]) - self.angle) % constants.two_pi
+        lat_mult = 1.0 - long_mult if angle_diff < math.pi else long_mult - 1.0
+        self.move(lat_mult, long_mult, False, True, dt)
 
     def update_dir(self):
         self.dir = np.array([np.cos(self.angle), np.sin(self.angle)])
@@ -56,54 +51,30 @@ class Ship(RotatingSprite, metaclass=ABCMeta):
 
 
 class PlayerShip(Ship):
-    def __init__(self, player, image, scale, pos, space, mass, moi, area, vel, angle, ang_vel):
-        super().__init__(image, scale, pos, space, player.engine, mass, moi, area, vel, angle, ang_vel)
-        self.player = player
-
-    def update(self, pressed, target_pos, dt):
-        if target_pos is None:
-            lat_mult, long_mult = 0.0, 0.0
-            modifier1, modifier2 = False, False
-
-            if keys.contains_up(pressed):
-                long_mult += 1.0
-            if keys.contains_left(pressed):
-                lat_mult -= 1.0
-            if keys.contains_down(pressed):
-                long_mult -= 1.0
-            if keys.contains_right(pressed):
-                lat_mult += 1.0
-            if keys.contains_shift(pressed):
-                modifier1 = True
-            if keys.contains_ctrl(pressed):
-                modifier2 = True
-
-            self.engine.update_ship(self, self.space, lat_mult, long_mult, modifier1, modifier2, dt)
-        else:
-            self.autopilot_update(target_pos, dt)
-
+    def set_pos_vel(self, pos, vel, angle, ang_vel):
+        self.pos = pos
+        self.vel = vel
+        self.angle = angle
+        self.ang_vel = ang_vel
         self.update_dir()
         self.set_rect()
 
+    def update(self, pressed, target_pos, dt):
+        if target_pos is None:
+            lat_mult = keys.contains_right(pressed) - keys.contains_left(pressed)
+            long_mult = keys.contains_up(pressed) - keys.contains_down(pressed)
+            self.move(lat_mult, long_mult, keys.contains_shift(pressed), keys.contains_ctrl(pressed), dt)
+        else:
+            self.autopilot_update(target_pos, dt)
 
-class NPCShip(Ship, metaclass=ABCMeta):
-    def __init__(self, image, scale, pos, space, engine, mass, moi, area, vel, angle, ang_vel):
-        super().__init__(image, scale, pos, space, engine, mass, moi, area, vel, angle, ang_vel)
-        self.engine = engine
 
-
-class InterceptShip(NPCShip):
-    def __init__(self, image, scale, pos, space, engine, mass, moi, area, vel, angle, ang_vel, rotate):
+class InterceptShip(Ship):
+    def __init__(self, image, scale, pos, space, engine, ship_data, angle, rotate):
         self.rotate = rotate
-        super().__init__(image, scale, pos, space, engine, mass, moi, area, vel, angle, ang_vel)
+        super().__init__(image, scale, pos, space, engine, ship_data, angle)
 
     def set_rect(self):
         if self.rotate:
             super().set_rect()
         else:
             Sprite.set_rect(self)
-
-    def update(self, pressed, target_pos, dt):
-        self.autopilot_update(target_pos, dt)
-        self.update_dir()
-        self.set_rect()

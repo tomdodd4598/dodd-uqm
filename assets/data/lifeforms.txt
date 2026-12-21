@@ -1,0 +1,26 @@
+Roto-Dendron&&s&&0&&1&&1&&0&&0
+Macrocilla&&s&&0&&6&&1&&0&&0
+Splort Wort&&s&&0&&3&&1&&0&&1
+Whackin' Bush&&s&&0&&5&&3&&0&&2
+Slot Machine Tree&&s&&0&&2&&10&&0&&0
+Neon Worm&&w&&0&&1&&2&&1&&0
+Stiletto Urchin&&c&&2&&8&&5&&1&&0
+Deluxe Blob&&h&&1&&2&&2&&1&&1
+Glowing Medusa&&w&&0&&3&&8&&1&&2
+Carousel Beast&&h&&2&&10&&15&&1&&3
+Mysterious Bees&&h&&2&&3&&3&&2&&1
+Hopping Blobby&&c&&2&&2&&1&&2&&0
+Blood Monkey&&w&&0&&2&&2&&2&&1
+Yompin Yiminy&&h&&3&&4&&6&&2&&2
+Amorphous Trandicula&&w&&0&&9&&12&&2&&3
+Crazy Weasel&&h&&3&&3&&1&&3&&1
+Merry Whumpet&&c&&3&&1&&1&&3&&0
+Fungal Squid&&h&&1&&7&&8&&3&&2
+Penguin Cyclops&&c&&3&&15&&2&&3&&1
+Chicken&&c&&1&&1&&1&&3&&1
+Bubble Vine&&w&&0&&6&&2&&1&&1
+Bug-Eyed Bait&&c&&3&&4&&2&&1&&1
+Goo Burger&&s&&0&&8&&5&&0&&1
+Evil One&&s&&0&&1&&1&&0&&3
+Brainbox Bulldozers&&w&&0&&0&&1&&1&&0
+ZEX's Beauty&&h&&3&&15&&15&&3&&3

@@ -1,0 +1,130 @@
+Hydrogen&&Common&&1&&70
+Helium&&Common&&1&&125
+Lithium&&Common&&1&&535
+Beryllium&&Base Metal&&3&&1850
+Boron&&Common&&1&&2460
+Carbon&&Common&&1&&2260
+Nitrogen&&Common&&1&&805
+Oxygen&&Corrosive&&2&&1140
+Fluorine&&Corrosive&&2&&1505
+Neon&&Noble Gas&&4&&1205
+Sodium&&Base Metal&&3&&970
+Magnesium&&Base Metal&&3&&1740
+Aluminum&&Base Metal&&3&&2700
+Silicon&&Common&&1&&2330
+Phosphorus&&Common&&1&&1825
+Sulfur&&Corrosive&&2&&1960
+Chlorine&&Corrosive&&2&&1470
+Argon&&Noble Gas&&4&&1400
+Potassium&&Base Metal&&3&&855
+Calcium&&Base Metal&&3&&1550
+Scandium&&Base Metal&&3&&2985
+Titanium&&Base Metal&&3&&4505
+Vanadium&&Base Metal&&3&&6110
+Chromium&&Base Metal&&3&&7190
+Manganese&&Base Metal&&3&&7470
+Iron&&Base Metal&&3&&7875
+Cobalt&&Base Metal&&3&&8900
+Nickel&&Base Metal&&3&&8910
+Copper&&Base Metal&&3&&8960
+Zinc&&Base Metal&&3&&7140
+Gallium&&Base Metal&&3&&5905
+Germanium&&Base Metal&&3&&5325
+Arsenic&&Common&&1&&5725
+Selenium&&Common&&1&&4820
+Bromine&&Corrosive&&2&&3120
+Krypton&&Noble Gas&&4&&2415
+Rubidium&&Base Metal&&3&&1530
+Strontium&&Base Metal&&3&&2630
+Yttrium&&Base Metal&&3&&4470
+Zirconium&&Base Metal&&3&&6510
+Niobium&&Base Metal&&3&&8570
+Molybdenum&&Base Metal&&3&&10280
+Technetium&&Radioactive&&8&&11500
+Ruthenium&&Base Metal&&3&&12370
+Rhodium&&Base Metal&&3&&12450
+Palladium&&Precious&&6&&12025
+Silver&&Precious&&6&&10490
+Cadmium&&Base Metal&&3&&8650
+Indium&&Base Metal&&3&&7310
+Tin&&Base Metal&&3&&7310
+Antimony&&Base Metal&&3&&6695
+Tellurium&&Common&&1&&6240
+Iodine&&Corrosive&&2&&4940
+Xenon&&Noble Gas&&4&&3100
+Cesium&&Base Metal&&3&&1880
+Barium&&Base Metal&&3&&3510
+Lanthanum&&Rare Earth&&5&&6145
+Cerium&&Rare Earth&&5&&6690
+Praseodymium&&Rare Earth&&5&&6640
+Neodymium&&Rare Earth&&5&&7010
+Promethium&&Radioactive&&8&&7265
+Samarium&&Rare Earth&&5&&7355
+Europium&&Rare Earth&&5&&5245
+Gadolinium&&Rare Earth&&5&&7900
+Terbium&&Rare Earth&&5&&8220
+Dyprosium&&Rare Earth&&5&&8550
+Holmium&&Rare Earth&&5&&8795
+Erbium&&Rare Earth&&5&&9065
+Thulium&&Rare Earth&&5&&9320
+Ytterbium&&Rare Earth&&5&&6570
+Lutetium&&Rare Earth&&5&&9840
+Hafnium&&Base Metal&&3&&13310
+Tantalum&&Base Metal&&3&&16650
+Tungsten&&Base Metal&&3&&19250
+Rhenium&&Base Metal&&3&&21020
+Osmium&&Base Metal&&3&&22590
+Iridium&&Precious&&6&&22560
+Platinum&&Precious&&6&&21450
+Gold&&Precious&&6&&19300
+Mercury&&Base Metal&&3&&13535
+Thallium&&Base Metal&&3&&11850
+Lead&&Base Metal&&3&&11340
+Bismuth&&Base Metal&&3&&9780
+Polonium&&Radioactive&&8&&9195
+Astatine&&Radioactive&&8&&6400
+Radon&&Radioactive&&8&&4400
+Francium&&Radioactive&&8&&2690
+Radium&&Radioactive&&8&&5250
+Actinium&&Radioactive&&8&&10070
+Thorium&&Radioactive&&8&&11725
+Protactinium&&Radioactive&&8&&15370
+Uranium&&Radioactive&&8&&19050
+Neptunium&&Radioactive&&8&&20450
+Plutonium&&Radioactive&&8&&19815
+Ozone&&Common&&1&&1355
+Free Radicals&&Common&&1&&1445
+Carbon Dioxide&&Common&&1&&1100
+Carbon Monoxide&&Common&&1&&790
+Ammonia&&Common&&1&&680
+Methane&&Common&&1&&425
+Nitric Acid&&Common&&1&&1510
+Sulfuric Acid&&Common&&1&&1830
+Hydrochloric Acid&&Common&&1&&1200
+Formic Acid&&Common&&1&&1220
+Phosphoric Acid&&Common&&1&&1880
+Hydrogen Cyanide&&Common&&1&&685
+Formaldehyde&&Common&&1&&815
+Cyanoacetylene&&Common&&1&&855
+Methanol&&Common&&1&&790
+Ethanol&&Common&&1&&790
+Silicon Monoxide&&Common&&1&&2130
+Titanium Oxides&&Common&&1&&4230
+Zirconium Oxides&&Common&&1&&5680
+Heavy Water&&Common&&1&&1105
+Silicon Dioxide&&Common&&1&&2650
+Nickel Oxides&&Common&&1&&6670
+Iron Oxides&&Common&&1&&5490
+Calcium Oxide&&Common&&1&&3340
+Alumina&&Common&&1&&3985
+Nitrous Oxide&&Common&&1&&1220
+Oil&&Common&&1&&825
+Degenerate Matter&&Exotic&&25&&220
+Neutronium&&Exotic&&25&&35
+Magnetic Monopoles&&Exotic&&25&&43410
+Aguuti Nodules&&Exotic&&25&&45230
+Emerald&&Precious&&6&&2760
+Reisburg Helices&&Exotic&&25&&38150
+Sapphire&&Precious&&6&&4060
+Tzo Crystals&&Exotic&&25&&33840
+Ruby&&Precious&&6&&4050

@@ -8,22 +8,21 @@ import game
 from pygame import Surface
 
 
+def screen_scale(image, scale):
+    image_dim = image.get_size()[game.screen.display_min_dim_index]
+    return scale * game.screen.display_min_dim / image_dim
+
+
 class Sprite(pg.sprite.Sprite):
     def __init__(self, image, scale, pos):
         super().__init__()
         self.image = image if isinstance(image, Surface) else assets.load_image(image)
+        self.scale = scale
 
-        width, height = self.image.get_size()
-        relative = not isinstance(scale, (int, float))
-        if relative:
-            image_dim = width if game.screen.display_min_dim_index == 0 else height
-            self.scale = scale[0] * game.screen.display_min_dim / image_dim
-        else:
-            self.scale = scale
-
-        if self.scale != 1.0:
-            size = int(self.scale * width), int(self.scale * height)
-            if relative or isinstance(image, Surface):
+        if scale != 1.0:
+            width, height = self.image.get_size()
+            size = int(scale * width), int(scale * height)
+            if isinstance(image, Surface):
                 self.image = pg.transform.smoothscale(self.image, size)
             else:
                 self.image = assets.load_scaled_image(image, size)

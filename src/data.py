@@ -20,6 +20,7 @@ class SystemData:
     luminosity: float
     mass: float
     planets: list
+    encounters: list
 
 
 @dataclass
@@ -45,6 +46,12 @@ class PlanetData:
     moons: list
     direction: int
     initial_angle: float
+    inhabitants: list
+    shielded: bool
+    starbase: bool
+    artifacts: list
+    sites: list
+    encounters: list
 
 
 @dataclass
@@ -60,68 +67,48 @@ class LifeformInstanceData:
     name: str
 
 
-def parse_planet_data(data, system_name, is_moon):
+def split_list(text, separator=';;'):
+    return text.split(separator) if text else []
+
+
+def parse_mineral_data(text):
+    name, quality, latitude, longitude = text.split(',')
+    return MineralDepositData(name, int(quality), int(latitude), int(longitude))
+
+
+def parse_planet_data(data, parent_name, is_moon):
     parts = data.split('::' if is_moon else '??')
     number = int(parts[0])
-    suffix = f'-{helpers.to_letter(number)}' if is_moon else f' {helpers.roman_numeral_map[number]}'
-    name = f'{system_name}{suffix}'
-    type_name = parts[1]
-    surface = parts[2]
-    orbit = float(parts[3])
-    atmosphere = float(parts[4])
-    temperature = float(parts[5])
-    weather = int(parts[6])
-    tectonics = int(parts[7])
-    mass = float(parts[8])
-    radius = float(parts[9])
-    gravity = float(parts[10])
-    day = float(parts[11])
-    tilt = int(parts[12])
-    fuel_use = float(parts[13])
-    minerals = []
-    mineral_data = parts[14]
-    if mineral_data:
-        for part in mineral_data.split(';;'):
-            info = part.split(',')
-            mineral_name = info[0]
-            quality = int(info[1])
-            latitude = int(info[2])
-            longitude = int(info[3])
-            minerals.append(MineralDepositData(mineral_name, quality, latitude, longitude))
-    lifeforms = []
-    lifeform_data = parts[15]
-    if lifeform_data:
-        for part in lifeform_data.split(';;'):
-            lifeforms.append(LifeformInstanceData(part))
-    moon_data = parts[16]
-    moons = []
-    if not is_moon and moon_data:
-        moons = [parse_planet_data(part, name, True) for part in moon_data.split('^^')]
-    direction = int(parts[17])
-    initial_angle = float(parts[18])
-
+    suffix = f'-{helpers.to_letter(number)}' if is_moon else f' {helpers.roman_numerals[number - 1]}'
+    name = f'{parent_name}{suffix}'
     return PlanetData(
-        name,
-        is_moon,
-        number,
-        type_name,
-        surface,
-        orbit,
-        atmosphere,
-        temperature,
-        weather,
-        tectonics,
-        mass,
-        radius,
-        gravity,
-        day,
-        tilt,
-        fuel_use,
-        minerals,
-        lifeforms,
-        moons,
-        direction,
-        initial_angle,
+        name=name,
+        is_moon=is_moon,
+        number=number,
+        type_name=parts[1],
+        surface=parts[2],
+        orbit=float(parts[3]),
+        atmosphere=float(parts[4]),
+        temperature=float(parts[5]),
+        weather=int(parts[6]),
+        tectonics=int(parts[7]),
+        mass=float(parts[8]),
+        radius=float(parts[9]),
+        gravity=float(parts[10]),
+        day=float(parts[11]),
+        tilt=int(parts[12]),
+        fuel_use=float(parts[13]),
+        minerals=[parse_mineral_data(part) for part in split_list(parts[14])],
+        lifeforms=[LifeformInstanceData(part) for part in split_list(parts[15])],
+        moons=[parse_planet_data(part, name, True) for part in split_list(parts[16], '^^')],
+        direction=int(parts[17]),
+        initial_angle=float(parts[18]),
+        inhabitants=split_list(parts[19]),
+        shielded=bool(int(parts[20])),
+        starbase=bool(int(parts[21])),
+        artifacts=split_list(parts[22]),
+        sites=split_list(parts[23]),
+        encounters=split_list(parts[24]),
     )
 
 
@@ -133,6 +120,54 @@ def data_records(name):
                 yield line.split('&&')
 
 
+@dataclass
+class MineralTypeData:
+    name: str
+    category: str
+    value: int
+    density: int  # kg/m^3
+
+
+mineral_types = {}
+
+
+def load_mineral_types():
+    mineral_types.clear()
+    for parts in data_records('minerals'):
+        name = parts[0]
+        category = parts[1]
+        value = int(parts[2])
+        density = int(parts[3])
+        mineral_types[name] = MineralTypeData(name, category, value, density)
+
+
+@dataclass
+class LifeformTypeData:
+    name: str
+    behaviour: str
+    intelligence: int
+    value: int
+    health: int
+    speed: int
+    danger: int
+
+
+lifeform_types = {}
+
+
+def load_lifeform_types():
+    lifeform_types.clear()
+    for parts in data_records('lifeforms'):
+        name = parts[0]
+        behaviour = parts[1]
+        intelligence = int(parts[2])
+        value = int(parts[3])
+        health = int(parts[4])
+        speed = int(parts[5])
+        danger = int(parts[6])
+        lifeform_types[name] = LifeformTypeData(name, behaviour, intelligence, value, health, speed, danger)
+
+
 systems = {}
 systems_by_upper_name = {}
 
@@ -142,30 +177,18 @@ def load_systems():
     systems_by_upper_name.clear()
     for parts in data_records('systems'):
         name = parts[0]
-        coords = np.array([float(parts[1]), float(parts[2])])
-        color = parts[3]
-        temperature = float(parts[4])
-        size = parts[5]
-        radius = float(parts[6])
-        luminosity = float(parts[7])
-        mass = float(parts[8])
-        planet_data = parts[9]
-        planets = []
-        if planet_data:
-            planets = [parse_planet_data(part, name, False) for part in planet_data.split('||')]
-
         systems[name] = SystemData(
-            name,
-            coords,
-            color,
-            temperature,
-            size,
-            radius,
-            luminosity,
-            mass,
-            planets,
+            name=name,
+            coords=np.array(parts[1:3], dtype=float),
+            color=parts[3],
+            temperature=float(parts[4]),
+            size=parts[5],
+            radius=float(parts[6]),
+            luminosity=float(parts[7]),
+            mass=float(parts[8]),
+            planets=[parse_planet_data(part, name, False) for part in split_list(parts[9], '||')],
+            encounters=split_list(parts[10]),
         )
-
         systems_by_upper_name[name.upper()] = systems[name]
 
 
@@ -249,13 +272,10 @@ def load_thrusters():
         thrusters[name] = Thruster(name, *map(float, parts[1:5]))
 
 
-def load_dynamos():
-    pass
-
-
 def load():
+    load_mineral_types()
+    load_lifeform_types()
     load_systems()
     load_races()
     load_ships()
     load_thrusters()
-    load_dynamos()

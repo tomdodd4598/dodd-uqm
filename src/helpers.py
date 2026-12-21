@@ -6,21 +6,7 @@ import pickle
 import constants
 
 
-class MinMax:
-    def __init__(self):
-        self.min = None
-        self.max = None
-
-    def update(self, value):
-        if self.min is None or self.min > value:
-            self.min = value
-        if self.max is None or self.max < value:
-            self.max = value
-
-
 roman_numerals = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX']
-
-roman_numeral_map = {k + 1: v for k, v in enumerate(roman_numerals)}
 
 
 def to_letter(x):
@@ -82,22 +68,9 @@ def temperature_color(temperature):
         return 0xff, 0x5f, 0x1f
 
 
-def clamped_lerp(a, b, x):
-    if x <= 0.0:
-        return a
-    elif x >= 1.0:
-        return b
-    else:
-        return (1.0 - x) * a + x * b
-
-
 def each(seq, start):
     for i in range(start - len(seq), start):
         yield seq[i]
-
-
-def positive_fmod(x, y):
-    return np.fmod(np.fmod(x, y) + y, y)
 
 
 def deterministic_hash(value):

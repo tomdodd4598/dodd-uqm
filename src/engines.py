@@ -1,8 +1,6 @@
 import numpy as np
 
 import constants
-import game
-import helpers
 import vecs
 
 
@@ -27,8 +25,9 @@ class Engine:
         self.side_damping = self.damp_factor * self.side_thrust
         self.ang_damping = self.ang_damp_factor * self.ang_thrust
 
-    def update_ship(self, ship, space, lat_mult, long_mult, modifier1, modifier2, dt):
-        sideways = modifier1 and self.side_thrust > 0.0
+    def update_ship(self, ship, lat_mult, long_mult, strafe, damp, dt):
+        space = ship.space
+        sideways = strafe and self.side_thrust > 0.0
         max_friction_mult = ship.mass / dt
         max_ang_friction_mult = ship.moi / dt
 
@@ -56,7 +55,7 @@ class Engine:
 
         ship.ang_vel += dt * ang_acc
 
-        if modifier2:
+        if damp:
             if self.damp_factor > 0.0:
                 vel_dir, speed = vecs.norm_tuple(ship.vel)
                 cos = np.dot(ship.dir, vel_dir)
@@ -77,8 +76,7 @@ class Engine:
                     ship.ang_vel -= dt * ang_vel_sign * ang_damping / ship.moi
 
         ship.pos += ship.scale * dt * ship.vel
-        ship.angle += dt * ship.ang_vel
-        ship.angle = helpers.positive_fmod(ship.angle, constants.two_pi)
+        ship.angle = (ship.angle + dt * ship.ang_vel) % constants.two_pi
 
 
 class PlayerEngine(Engine):
@@ -108,12 +106,3 @@ class PlayerEngine(Engine):
             self.ang_thrust += thruster.ang_thrust
 
         self.set_damping()
-
-    def update_ship(self, ship, space, lat_mult, long_mult, modifier1, modifier2, dt):
-        super().update_ship(ship, space, lat_mult, long_mult, modifier1, modifier2, dt)
-        game.instance.player.set_pos_vel(ship.pos, ship.vel, ship.angle, ship.ang_vel)
-
-
-class NPCEngine(Engine):
-    def __init__(self, forward_thrust, retro_thrust, side_thrust, ang_thrust, damp_factor, ang_damp_factor):
-        super().__init__(forward_thrust, retro_thrust, side_thrust, ang_thrust, damp_factor, ang_damp_factor)

@@ -64,28 +64,24 @@ def load_game(name):
                                    '12..Thermonuclear Turning Jet')
         player.engine.set_thrusters(thrusters)
         player.engine.set_damp_factors(0.05, 0.05)
-        player.set_pos_vel(np.zeros(2), np.zeros(2), 0.0, 0.0)
-        player.visited_systems = {'SOL'}
         game.instance.time = 0
-        game.instance.mode = load_solar_system_mode(data.systems['Sol'])
+        mode = load_solar_system_mode(data.systems['Sol'])
     else:
         player.ship_name = lines[0]
         player.engine.set_thrusters(read_thrusters(lines[1]))
         player.engine.set_damp_factors(*map(float, lines[2].split(';;')))
         pos = np.array(lines[3].split(';;'), dtype=float)
         vel = np.array(lines[4].split(';;'), dtype=float)
-        player.set_pos_vel(pos, vel, float(lines[5]), float(lines[6]))
         player.visited_systems = set(lines[9].split(';;')) - {''}
         game.instance.time = int(lines[7])
         mode = load_mode(lines[8])
         if isinstance(mode, modes.TrueSpaceMode):
-            player.pos *= mode.space_map.half_size
-            mode.player_ship.set_rect()
-            mode.restore_position()
-        mode.ignored_element = next(mode.colliding_elements(), None)
-        game.instance.mode = mode
+            pos *= mode.space_map.half_size
+        mode.player_ship.set_pos_vel(pos, vel, float(lines[5]), float(lines[6]))
+        mode.restore_position()
 
-    game.instance.mode.paused = True
+    mode.paused = True
+    game.instance.mode = mode
 
 
 def save_mode(mode):
@@ -101,7 +97,8 @@ def save_mode(mode):
 def save_game():
     player = game.instance.player
     mode = game.instance.mode
-    pos = player.pos
+    ship = mode.player_ship
+    pos = ship.pos
     if isinstance(mode, modes.TrueSpaceMode):
         pos = pos / mode.space_map.half_size
     counts = Counter(player.engine.thrusters)
@@ -110,9 +107,9 @@ def save_game():
         ';;'.join(f'{count}..{thruster.name}' for thruster, count in counts.items()),
         f'{player.engine.damp_factor};;{player.engine.ang_damp_factor}',
         f'{pos[0]};;{pos[1]}',
-        f'{player.vel[0]};;{player.vel[1]}',
-        str(player.angle),
-        str(player.ang_vel),
+        f'{ship.vel[0]};;{ship.vel[1]}',
+        str(ship.angle),
+        str(ship.ang_vel),
         str(game.instance.time),
         save_mode(mode),
         ';;'.join(sorted(player.visited_systems)),
