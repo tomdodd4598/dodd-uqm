@@ -58,10 +58,12 @@ def load_game(name):
         lines = (save_dir / f'{name}.txt').read_text().splitlines()
     except FileNotFoundError:
         player.ship_name = 'Cruiser'
-        thrusters = read_thrusters('16..Thermonuclear Thruster;;'
-                                   '2..Thermonuclear Retro-Thruster;;'
-                                   '2..Thermonuclear Lateral Stabiliser;;'
-                                   '12..Thermonuclear Turning Jet')
+        thrusters = read_thrusters(
+            '16..Thermonuclear Thruster;;'
+            '2..Thermonuclear Retro-Thruster;;'
+            '2..Thermonuclear Lateral Stabiliser;;'
+            '12..Thermonuclear Turning Jet'
+        )
         player.engine.set_thrusters(thrusters)
         player.engine.set_damp_factors(0.05, 0.05)
         game.instance.time = 0

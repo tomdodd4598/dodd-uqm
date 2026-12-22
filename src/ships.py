@@ -60,12 +60,14 @@ class PlayerShip(Ship):
         self.set_rect()
 
     def update(self, pressed, target_pos, dt):
-        if target_pos is None:
+        if target_pos is not None:
+            self.autopilot_update(target_pos, dt)
+        elif pressed is None:
+            self.move(0.0, 0.0, False, False, dt)
+        else:
             lat_mult = keys.contains_right(pressed) - keys.contains_left(pressed)
             long_mult = keys.contains_up(pressed) - keys.contains_down(pressed)
             self.move(lat_mult, long_mult, keys.contains_shift(pressed), keys.contains_ctrl(pressed), dt)
-        else:
-            self.autopilot_update(target_pos, dt)
 
 
 class InterceptShip(Ship):

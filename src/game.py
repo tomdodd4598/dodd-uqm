@@ -15,8 +15,8 @@ class Screen:
         self.display = pg.display.set_mode((0, 0))
         self.hud = HUD(self.display)
         self.display_rect = self.display.get_rect()
-        top = self.hud.bar.get_height()
-        self.view_rect = Rect(0, top, self.display_rect.width, self.display_rect.height - top)
+        self.view_rect = self.display_rect.inflate(0, -2 * self.hud.bar_height)
+        self.view = self.display.subsurface(self.view_rect)
         self.display_width = float(self.display.get_width())
         self.display_height = float(self.display.get_height())
         self.display_size = np.array([self.display_width, self.display_height])
@@ -51,10 +51,6 @@ clock: Clock
 screen: Screen
 instance = Game()
 
-pause_sprite: pg.sprite.Sprite
-search_sprite: pg.sprite.Sprite
-search_font: pg.font.Font
-
 
 def loop():
     while True:
@@ -74,13 +70,8 @@ def loop():
 
 
 def init():
-    from sprites import HUDSprite
-
-    global clock, screen, pause_sprite, search_sprite, search_font
+    global clock, screen
     clock = pg.time.Clock()
     screen = Screen()
     assets.load_scaled_image.cache_clear()
     assets.load_image.cache_clear()
-    pause_sprite = HUDSprite(assets.image_dir / 'pause.png', 1.0, screen.display_rect.center)
-    search_sprite = HUDSprite(assets.image_dir / 'search.png', 1.0, screen.display_rect.center)
-    search_font = pg.font.SysFont('Consolas', 52)

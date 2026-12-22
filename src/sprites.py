@@ -5,6 +5,7 @@ import assets
 import constants
 import game
 
+from functools import cached_property
 from pygame import Surface
 
 
@@ -29,6 +30,11 @@ class Sprite(pg.sprite.Sprite):
 
         self.base_image = self.image
         self.pos = pos
+
+    @cached_property
+    def base_bounds(self):
+        x, y = self.base_image.get_rect().center
+        return self.base_image.get_bounding_rect(min_alpha=128).move(-x, -y)
 
     def set_rect(self):
         self.rect = self.image.get_rect(center=np.rint(self.pos))

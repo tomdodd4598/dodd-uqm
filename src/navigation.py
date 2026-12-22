@@ -1,3 +1,5 @@
+import helpers
+
 from dataclasses import dataclass
 from os.path import commonprefix
 from typing import Optional
@@ -22,15 +24,18 @@ class Destination:
 def get_body_names(system):
     names = {}
     for planet in system.planets:
+        roman = planet.name.upper()
         numeric = f'{system.name.upper()} {planet.number}'
-        names[planet.name.upper()] = names[numeric] = Destination(system, planet)
+        names[roman] = names[numeric] = Destination(system, planet)
         for moon in planet.moons:
-            suffix = moon.name[len(planet.name):]
-            names[moon.name.upper()] = names[numeric + suffix] = Destination(system, planet, moon)
+            destination = Destination(system, planet, moon)
+            letter = helpers.to_letter(moon.number)
+            for prefix in (roman, numeric):
+                names[f'{prefix}-{letter}'] = names[f'{prefix}-{moon.number}'] = destination
     return names
 
 
-def search(text, systems, visited, current_system=None):
+def search(text, systems, visited, current_system=None, current_planet=None):
     if not text:
         return '', None
 
@@ -48,8 +53,14 @@ def search(text, systems, visited, current_system=None):
         query = text if separator else f'{system.name.upper()} {text}'
         if query in names:
             return query, names[query]
+        if current_planet is not None and len(text) == 1 and text.isalpha():
+            moon_name = f'{current_planet.name.upper()}-{text}'
+            if moon_name in names:
+                return moon_name, names[moon_name]
 
     completion = commonprefix([name for name in systems if name.startswith(text)])
     if not completion and system is not None:
-        completion = commonprefix([name for name in names if name.startswith(query)])
+        completion = commonprefix([
+            name for name, dest in names.items() if name.startswith(query) and (dest.moon is None or name[-1].isalpha())
+        ])
     return completion, None

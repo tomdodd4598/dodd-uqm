@@ -7,6 +7,7 @@ max_frame_rate = 1000
 min_tick_rate = 100
 
 start_date = date(2134, 3, 15)
+
 hyperspace_coord_scale = 500.0
 
 inv_3 = 1.0 / 3.0

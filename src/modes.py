@@ -36,9 +36,12 @@ class SpaceMode:
         self.paused = False
 
         self.set_destination(destination)
-        self.searching = False
-        self.search_text = ''
-        self.search_text_color = (255, 255, 255)
+        self.search_text = None
+        self.search_valid = True
+
+    @property
+    def searching(self):
+        return self.search_text is not None
 
     def set_destination(self, destination):
         body = destination.next_body(self.system, self.planet) if destination else None
@@ -58,9 +61,17 @@ class SpaceMode:
             ship.set_rect()
         self.ignored_element = next(self.colliding_elements(), None)
 
+    def update_search(self):
+        visited = game.instance.player.visited_systems
+        completion, destination = navigation.search(
+            self.search_text, data.systems_by_upper_name, visited, self.system, self.planet
+        )
+        self.search_valid = bool(completion) or not self.search_text
+        return completion, destination
+
     def handle_search_key(self, event):
         if event.key in (pg.K_ESCAPE, pg.K_F6):
-            self.paused = self.searching = False
+            self.search_text = None
             return
 
         if event.key == pg.K_BACKSPACE:
@@ -74,12 +85,10 @@ class SpaceMode:
             elif event.unicode.isascii() and event.unicode.isprintable():
                 self.search_text += event.unicode.upper()
 
-        visited = game.instance.player.visited_systems
-        completion, destination = navigation.search(self.search_text, data.systems_by_upper_name, visited, self.system)
-        self.search_text_color = (255, 255, 255) if completion or not self.search_text else (255, 0, 0)
+        completion, destination = self.update_search()
         if event.key == pg.K_RETURN and destination is not None:
             self.set_destination(destination)
-            self.paused = self.searching = False
+            self.search_text = None
         elif event.key in (pg.K_TAB, pg.K_RETURN) and completion:
             self.search_text = completion
 
@@ -87,31 +96,20 @@ class SpaceMode:
         if event.type != pg.KEYDOWN:
             return
 
-        if self.searching:
-            self.handle_search_key(event)
-        elif event.key == pg.K_F1:
+        if event.key == pg.K_F1:
             self.paused = not self.paused
+        elif self.searching:
+            self.handle_search_key(event)
+        elif event.key == pg.K_F6:
+            self.search_text = ''
+            self.search_valid = True
         elif not self.paused:
-            if event.key == pg.K_F6:
-                self.paused = self.searching = True
-                self.search_text = ''
-                self.search_text_color = (255, 255, 255)
-            elif event.key == pg.K_m:
+            if event.key == pg.K_m:
                 self.minimap = not self.minimap
             else:
                 self.set_destination(None)
                 if event.key == pg.K_p and self.planet is not None:
                     self.autopilot_target = self.space_map.element_for(self.planet)
-
-    def draw_search(self, camera):
-        if self.paused and not self.searching:
-            game.pause_sprite.draw(camera)
-        elif self.searching:
-            game.search_sprite.draw(camera)
-            text_surf = game.search_font.render(self.search_text, True, self.search_text_color)
-            display_rect = game.screen.display_rect
-            text_rect = text_surf.get_rect(centerx=display_rect.centerx, centery=display_rect.centery + 4)
-            game.screen.draw(text_surf, text_rect)
 
     def outside_map_bounds(self):
         return False
@@ -182,6 +180,7 @@ class SpaceMode:
         for npc_ship in self.npc_ships:
             if not pg.sprite.collide_rect(ship, npc_ship):
                 continue
+
             if pg.sprite.collide_mask(ship, npc_ship) is not None:
                 ship.vel[:] = 0.0
                 ship.ang_vel = 0.0
@@ -193,6 +192,8 @@ class SpaceMode:
 
     def update(self, pressed_keys, dt):
         mode = self
+        if self.searching:
+            pressed_keys = None
         if not self.paused and dt > 0.0:
             partial_ticks = math.ceil(dt * constants.min_tick_rate)
             physics_dt = dt / partial_ticks
@@ -204,14 +205,18 @@ class SpaceMode:
                 if mode is not self or self.paused:
                     break
 
+        if mode is not self:
+            mode.search_text = self.search_text
+            if mode.searching:
+                mode.update_search()
+
         camera = mode.get_camera()
         mode.draw(camera)
-        if not mode.paused and mode.system is not None:
+        if pressed_keys is not None and mode.system is not None:
             mode.space_map.draw_highlights(camera, pressed_keys, mode.minimap)
         if mode.fade is not None:
             mode.fade.update(dt)
         game.screen.hud.draw(mode, game.instance.time)
-        mode.draw_search(camera)
         return mode
 
 
