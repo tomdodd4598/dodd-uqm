@@ -43,14 +43,11 @@ class Element:
 
 
 class InterstellarElement(Element):
-    def __init__(self, body, image, scale=2.0):
+    def __init__(self, body, image, scale):
         super().__init__(body, image, scale, helpers.coords_to_pos(body.coords))
 
 
 class TrueSpaceElement(Element):
-    highlight_number = 0
-    pulse_frequency = 0.5
-
     @cached_property
     def name_label(self):
         text = game.screen.hud.font.render(self.body.name.upper(), True, (207, 235, 255))
@@ -99,7 +96,7 @@ class TrueSpaceElement(Element):
         center = screen.display_center
         direction = self.sprite.pos - camera - center
         rect = Rect((0, 0), self.marker_size)
-        limit = 0.5 * np.subtract(screen.view_rect.size, rect.size)
+        limit = 0.5 * (screen.view_size - rect.size)
         rect.center = np.rint(center + helpers.rect_edge(direction, limit))
         rect.clamp_ip(screen.view_rect)
 
@@ -110,6 +107,9 @@ class TrueSpaceElement(Element):
 
 
 class SolarSystemStarElement(TrueSpaceElement):
+    highlight_number = 0
+    pulse_frequency = 0.5
+
     def __init__(self, space_map, scale):
         system = space_map.system
         color = color_map[system.color]
@@ -133,6 +133,9 @@ class PlanetElement(TrueSpaceElement):
 
 
 class CentralPlanetElement(PlanetElement):
+    highlight_number = 0
+    pulse_frequency = 0.5
+
     def __init__(self, system, planet, time, scale):
         super().__init__(planet, scale * helpers.central_planet_scale(planet.radius), np.zeros(2))
         angle = helpers.orbit_angle(system, planet, time)
@@ -149,7 +152,8 @@ class CentralPlanetElement(PlanetElement):
 class OrbitingElement(PlanetElement):
     def __init__(self, parent, body, time, scale, orbit_scale, radius_scale):
         self.orbit_angle = helpers.orbit_angle(parent, body, time)
-        self.orbit_size = scale * orbit_scale * game.screen.display_size
+        size = game.screen.view_size if body.is_moon else game.screen.display_size
+        self.orbit_size = scale * orbit_scale * size
         pos = self.orbit_size * [math.cos(self.orbit_angle), math.sin(self.orbit_angle)]
         super().__init__(body, scale * radius_scale, pos)
         self.ellipse_rect = Rect((0, 0), np.rint(2.0 * self.orbit_size))
@@ -251,17 +255,17 @@ class HyperSpaceMap(InterstellarMap):
         stars = []
         for system in data.systems.values():
             image = assets.get_hyperspace_star(color_map[system.color], size_map[system.size])
-            stars.append(InterstellarElement(system, image))
-        entrance = InterstellarElement(quasispace.entrance, assets.get_hyperspace_quasi_hole())
+            stars.append(InterstellarElement(system, image, 2.0))
+        entrance = InterstellarElement(quasispace.entrance, assets.get_hyperspace_quasi_hole(), 2.0)
         super().__init__(stars, entrance)
 
 
 class QuasiSpaceMap(InterstellarMap):
     def __init__(self):
         image = assets.get_quasispace_hole()
-        landmarks = [InterstellarElement(portal, image) for portal in quasispace.fixed_portals]
+        landmarks = [InterstellarElement(portal, image, 2.0) for portal in quasispace.fixed_portals]
         landmarks.append(InterstellarElement(quasispace.falay, assets.get_falay(), 1.0))
-        super().__init__(landmarks, InterstellarElement(quasispace.portal_a, image))
+        super().__init__(landmarks, InterstellarElement(quasispace.portal_a, image, 2.0))
 
 
 class SolarSystemMap(Map):
@@ -295,7 +299,7 @@ class PlanetarySystemMap(Map):
         orbit, radius = get_body_limits(planet.moons, 15.0 * planet.radius ** 0.125, 0.08 * planet.radius)
         orbit_scale, radius_scale = helpers.moon_scales(planet.radius, orbit, radius)
         self.scale = 0.5 / (orbit_scale + radius_scale)
-        self.er_size = self.scale * helpers.er_scale(planet.radius) * game.screen.display_size
+        self.er_size = self.scale * helpers.er_scale(planet.radius) * game.screen.view_size
         self.half_size = 0.5 * game.screen.display_size
         self.set_time(time)
 

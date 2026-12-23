@@ -12,11 +12,6 @@ class Engine:
         self.ang_thrust = ang_thrust
         self.damp_factor = damp_factor
         self.ang_damp_factor = ang_damp_factor
-
-        self.forward_damping = None
-        self.retro_damping = None
-        self.side_damping = None
-        self.ang_damping = None
         self.set_damping()
 
     def set_damping(self):

@@ -32,12 +32,24 @@ class Ship(RotatingSprite):
         self.set_rect()
 
     def autopilot_update(self, target_pos, dt):
-        target_dir = vecs.normalize(target_pos - self.pos)
-        lateral_vel = self.vel - np.dot(self.vel, target_dir) * target_dir
-        target_dir = vecs.normalize(target_dir * (self.engine.forward_thrust / self.mass) - lateral_vel)
-        long_mult = (0.5 + 0.5 * np.dot(target_dir, self.dir)) ** 24.0
-        angle_diff = (math.atan2(target_dir[1], target_dir[0]) - self.angle) % constants.two_pi
-        lat_mult = 1.0 - long_mult if angle_diff < math.pi else long_mult - 1.0
+        target_dir, distance = vecs.norm_tuple(target_pos - self.pos)
+        if distance == 0.0:
+            self.move(0.0, 0.0, False, True, dt)
+            return
+
+        closing_speed = np.dot(self.vel, target_dir)
+        lateral_vel = self.vel - closing_speed * target_dir
+        accel = self.engine.forward_thrust / self.mass
+        arrival_speed = math.sqrt(closing_speed ** 2 + 2.0 * accel * distance / self.scale)
+        aim = (arrival_speed - closing_speed) * target_dir - 2.0 * lateral_vel
+        angle_diff = math.remainder(math.atan2(aim[1], aim[0]) - self.angle, constants.two_pi)
+
+        turn_accel = self.engine.ang_thrust / self.moi
+        turn_step = turn_accel * dt
+        turn_rate = math.sqrt(2.0 * turn_accel * abs(angle_diff) + 0.25 * turn_step ** 2) - 0.5 * turn_step
+        rate_change = math.copysign(turn_rate, angle_diff) - self.ang_vel
+        lat_mult = max(-1.0, min(1.0, rate_change / turn_step)) if turn_step else 0.0
+        long_mult = (0.5 + 0.5 * math.cos(angle_diff)) ** 24.0
         self.move(lat_mult, long_mult, False, True, dt)
 
     def update_dir(self):

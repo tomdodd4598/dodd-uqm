@@ -88,7 +88,7 @@ class LifeformInstanceData:
     name: str
 
 
-def split_list(text, separator=';;'):
+def split_list(text, separator):
     return text.split(separator) if text else []
 
 
@@ -119,17 +119,17 @@ def parse_planet_data(data, parent_name, is_moon):
         day=float(parts[11]),
         tilt=int(parts[12]),
         fuel_use=float(parts[13]),
-        minerals=[parse_mineral_data(part) for part in split_list(parts[14])],
-        lifeforms=[LifeformInstanceData(part) for part in split_list(parts[15])],
+        minerals=[parse_mineral_data(part) for part in split_list(parts[14], ';;')],
+        lifeforms=[LifeformInstanceData(part) for part in split_list(parts[15], ';;')],
         moons=[parse_planet_data(part, name, True) for part in split_list(parts[16], '^^')],
         direction=int(parts[17]),
         initial_angle=float(parts[18]),
-        inhabitants=split_list(parts[19]),
+        inhabitants=split_list(parts[19], ';;'),
         shielded=bool(int(parts[20])),
         starbase=bool(int(parts[21])),
-        artifacts=split_list(parts[22]),
-        sites=split_list(parts[23]),
-        encounters=split_list(parts[24]),
+        artifacts=split_list(parts[22], ';;'),
+        sites=split_list(parts[23], ';;'),
+        encounters=split_list(parts[24], ';;'),
     )
 
 
@@ -215,7 +215,7 @@ def load_planet_types():
         density = tuple(map(float, parts[5].split(',')))
         weather = tuple(map(int, parts[6].split(',')))
         minerals = []
-        for part in split_list(parts[7]):
+        for part in split_list(parts[7], ';;'):
             info = part.split(',')
             mineral_type = mineral_types[info[0]]
             quantity = tuple(map(int, info[1:3]))
@@ -243,7 +243,7 @@ def load_systems():
             luminosity=float(parts[7]),
             mass=float(parts[8]),
             planets=[parse_planet_data(part, name, False) for part in split_list(parts[9], '||')],
-            encounters=split_list(parts[10]),
+            encounters=split_list(parts[10], ';;'),
         )
         systems_by_upper_name[name.upper()] = systems[name]
 

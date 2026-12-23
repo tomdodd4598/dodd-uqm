@@ -24,8 +24,8 @@ from ships import InterceptShip
 
 class SpaceMode:
     def __init__(self, space, space_map, destination):
-        game.screen.background_color = space.color
         self.fade = None
+        self.transition = None
         self.npc_ships = set()
         self.encounter_ship = None
 
@@ -144,7 +144,10 @@ class SpaceMode:
         return np.array([2 * border_x if x > 0 else -2 * border_x, y])
 
     def get_camera(self):
-        raise NotImplementedError
+        return self.camera_at(self.player_ship.pos)
+
+    def camera_at(self, pos):
+        return pos - game.screen.display_center
 
     def enter(self, elem):
         raise NotImplementedError
@@ -152,8 +155,8 @@ class SpaceMode:
     def leave_system(self):
         raise NotImplementedError
 
-    def draw(self, camera):
-        game.screen.refresh()
+    def draw_scene(self, camera):
+        game.screen.refresh(self.space.color)
 
         backgrounds.draw(game.screen.display, self.background_sprites, camera)
 
@@ -163,6 +166,8 @@ class SpaceMode:
         for sprite in self.npc_ships:
             sprite.draw(camera)
 
+    def draw(self, camera):
+        self.draw_scene(camera)
         self.player_ship.draw(camera)
 
     def update_npc_ships(self, dt):
@@ -192,7 +197,10 @@ class SpaceMode:
 
         for elem in self.colliding_elements():
             if target is elem or (manual and elem is not self.ignored_element):
-                return self.enter(elem)
+                transition = ShipTransition.approach(self, elem)
+                mode = self.enter(elem)
+                mode.transition = transition
+                return mode
 
         for npc_ship in self.npc_ships:
             if not pg.sprite.collide_rect(ship, npc_ship):
@@ -211,23 +219,32 @@ class SpaceMode:
         mode = self
         if self.searching:
             pressed_keys = None
-        if not self.paused and dt > 0.0:
+        if self.transition is None and not self.paused and dt > 0.0:
             partial_ticks = math.ceil(dt * constants.min_tick_rate)
             physics_dt = dt / partial_ticks
             for _ in range(partial_ticks):
                 self.player_ship.update(pressed_keys, self.autopilot_position(), physics_dt)
                 if self.npc_ships:
                     self.update_npc_ships(physics_dt)
-                mode = self.leave_system() if self.outside_map_bounds() else self.check_collisions()
+                if self.outside_map_bounds():
+                    mode = self.leave_system()
+                    mode.transition = ShipTransition()
+                else:
+                    mode = self.check_collisions()
                 if mode is not self or self.paused:
                     break
 
         if mode is not self:
             if not isinstance(mode, SpaceMode):
-                return mode.update(pressed_keys, dt)
+                return mode.update(pressed_keys, 0.0)
             mode.search_text = self.search_text
             if mode.searching:
                 mode.update_search()
+
+        if mode.transition is not None:
+            if mode.transition.update(mode, dt if mode is self else 0.0):
+                return mode
+            mode.transition = None
 
         camera = mode.get_camera()
         mode.draw(camera)
@@ -239,6 +256,67 @@ class SpaceMode:
         return mode
 
 
+class ShipTransition:
+    duration = 0.6
+
+    def __init__(self):
+        self.departure = None
+        self.course = None
+        self.elapsed = 0.0
+
+    @classmethod
+    def approach(cls, departure, target):
+        transition = cls()
+        transition.departure = departure
+        transition.start = departure.player_ship.pos.copy()
+        transition.offset = target.sprite.pos - transition.start
+        return transition
+
+    def update(self, arrival, dt):
+        if isinstance(arrival, SpaceMode):
+            course = arrival.autopilot_target or arrival.destination
+            if course is not None and course is not self.course:
+                ship = arrival.player_ship
+                dx, dy = arrival.autopilot_position() - ship.pos
+                if dx or dy:
+                    angle = math.atan2(dy, dx) % constants.two_pi
+                    ship.set_pos_vel(ship.pos, ship.vel, angle, 0.0)
+            self.course = course
+
+        self.elapsed += dt
+        if self.departure is not None and self.elapsed >= self.duration:
+            if not isinstance(arrival, InterstellarMode):
+                return False
+            self.departure = None
+            self.elapsed -= self.duration
+
+        if self.departure is not None:
+            mode = self.departure
+            progress = self.elapsed / self.duration
+            pos = self.start + progress * progress * (3.0 - 2.0 * progress) * self.offset
+        elif self.elapsed < self.duration:
+            mode = arrival
+            progress = 1.0 - self.elapsed / self.duration
+            pos = mode.player_ship.pos
+        else:
+            return False
+
+        ship = mode.player_ship
+        camera = mode.camera_at(pos)
+        mode.draw_scene(camera)
+
+        angle = ship.angle * constants.degs
+        if isinstance(mode, InterstellarMode):
+            turns = (2.0 if self.departure else -2.0) * progress ** 2
+            angle += 360.0 * turns
+        scale = math.cos(constants.pi_2 * progress)
+        if scale * ship.base_image.get_width() >= 1.0:
+            image = pg.transform.rotozoom(ship.base_image, -angle, scale)
+            game.screen.draw(image, image.get_rect(center=np.rint(pos - camera)))
+        game.screen.hud.draw(mode, game.instance.time)
+        return True
+
+
 class TrueSpaceMode(SpaceMode):
     entry_type = PlanetElement
 
@@ -247,19 +325,29 @@ class TrueSpaceMode(SpaceMode):
         self.camera_limit = space_map.half_size - 0.5 * game.screen.display_size
 
     def prepare_entry(self, angle, margin=0.0):
+        screen = game.screen
+        ship = self.player_ship
+        limit = self.space_map.half_size - margin * screen.display_size
+        limit[1] -= screen.view_rect.top
+        if self.planet is not None:
+            clearance = ship.radius + self.space_map.element_for(self.planet).sprite.radius + 1
+            limit[1] = max(clearance, limit[1] - 0.5 * ship.base_image.get_height() - 1)
+
         if isinstance(self.autopilot_target, OrbitingElement):
-            direction = -self.autopilot_target.sprite.pos
-            angle = math.atan2(direction[1], direction[0]) % constants.two_pi
+            target = self.autopilot_target.sprite
+            pos = helpers.rect_edge(target.pos, limit)
+            if math.hypot(*pos) <= math.hypot(*target.pos) + ship.radius + target.radius:
+                pos = -pos
+            angle = math.atan2(-pos[1], -pos[0]) % constants.two_pi
         else:
             direction = np.array([math.cos(angle), math.sin(angle)])
+            pos = -helpers.rect_edge(direction, limit)
 
-        limit = self.space_map.half_size - margin * game.screen.display_size
-        pos = -helpers.rect_edge(direction, limit)
-        self.player_ship.set_pos_vel(pos, np.zeros(2), angle, 0.0)
+        ship.set_pos_vel(pos, np.zeros(2), angle, 0.0)
+        self.ignored_element = next(self.colliding_elements(), None)
 
-    def get_camera(self):
-        center = np.clip(self.player_ship.pos, -self.camera_limit, self.camera_limit)
-        return center - game.screen.display_center
+    def camera_at(self, pos):
+        return super().camera_at(np.clip(pos, -self.camera_limit, self.camera_limit))
 
     def outside_map_bounds(self):
         rect = self.player_ship.rect_blit(self.get_camera())
@@ -337,6 +425,7 @@ class ArrivalMode:
     def __init__(self, flight, elem):
         self.flight = flight
         self.body = elem.body
+        self.transition = None
         flight.search_text = None
         flight.set_destination(None)
         flight.place_player(elem, flight.player_ship.angle)
@@ -344,10 +433,15 @@ class ArrivalMode:
 
     def handle_event(self, event):
         if event.type == pg.KEYDOWN and event.key == pg.K_ESCAPE:
+            self.flight.transition = ShipTransition()
             return self.flight
         return self
 
     def update(self, pressed_keys, dt):
+        if self.transition is not None:
+            if self.transition.update(self, dt):
+                return self
+            self.transition = None
         game.screen.draw(self.report, (0, 0))
         game.screen.hud.draw_arrival(self, game.instance.time)
         return self
@@ -388,9 +482,6 @@ class InterstellarMode(SpaceMode):
         super().__init__(space, space_map, destination)
         self.background_sprites = backgrounds.interstellar_stars(space, self.scale)
         game.clock.tick()
-
-    def get_camera(self):
-        return self.player_ship.pos - game.screen.display_center
 
     def traverse(self, portal, mode):
         pos = helpers.coords_to_pos(portal.destination_coords)

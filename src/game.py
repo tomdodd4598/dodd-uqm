@@ -16,6 +16,7 @@ class Screen:
         self.hud = HUD(self.display)
         self.display_rect = self.display.get_rect()
         self.view_rect = self.display_rect.inflate(0, -2 * self.hud.bar_height)
+        self.view_size = np.array(self.view_rect.size, dtype=float)
         self.view = self.display.subsurface(self.view_rect)
         self.display_width = float(self.display.get_width())
         self.display_height = float(self.display.get_height())
@@ -25,15 +26,13 @@ class Screen:
         self.display_max_dim = max(self.display_width, self.display_height)
         self.display_min_dim_index = 1 if self.display_min_dim == self.display_height else 0
 
-        self.background_color = (0, 0, 0)
-
         self.minimap_rect = Rect((0, 0), 0.75 * self.display_size)
         self.minimap_rect.center = self.display_rect.center
         self.minimap_half_size = 0.5 * np.array(self.minimap_rect.size)
         self.minimap_border = 0.015625 * self.display_min_dim
 
-    def refresh(self):
-        self.display.fill(self.background_color)
+    def refresh(self, color):
+        self.display.fill(color)
 
     def draw(self, source, dest):
         self.display.blit(source, dest)
