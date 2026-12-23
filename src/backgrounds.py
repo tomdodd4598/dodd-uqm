@@ -4,6 +4,7 @@ import random
 import assets
 import game
 import helpers
+import spaces
 
 from sprites import Sprite, HUDSprite
 
@@ -35,16 +36,12 @@ class BackgroundStar(Sprite):
         return self.rect
 
 
-def draw(sprites, camera):
-    game.screen.display.blits([(sprite.image, sprite.rect_blit(camera)) for sprite in sprites], doreturn=False)
+def draw(surface, sprites, camera):
+    surface.blits([(sprite.image, sprite.rect_blit(camera)) for sprite in sprites], doreturn=False)
 
 
 truespace_images = [assets.get_background_star(name, 'truespace') for name in [
     '010c', '010d', '010e', '012c', '012d', '012e', '019b', '019c', '020a', '020b', '021a', '021b'
-]]
-
-hyperspace_images = [assets.get_background_star(name, 'hyperspace') for name in [
-    '010c', '010d', '010e', '019b', '019c', '019d'
 ]]
 
 
@@ -66,12 +63,16 @@ def truespace_stars(system_name, scale):
     return stars, minimap_stars
 
 
-def hyperspace_stars(scale):
+def interstellar_stars(space, scale):
+    images = [assets.get_background_star(name, space.name) for name in [
+        '010c', '010d', '010e', '019b', '019c', '019d'
+    ]]
     rng = random.Random(hash(game.instance))
+    distance_scale = (1.0 if space is spaces.quasispace else 0.5) / scale
     stars = []
     for _ in range(200):
         star_scale = 0.25 * (1.0 + rng.random())
-        dist = 0.5 * (1.0 + rng.random()) / scale
+        dist = distance_scale * (1.0 + rng.random())
         pos = random_pos(rng, game.screen.display_rect)
-        stars.append(BackgroundStar(rng.choice(hyperspace_images), star_scale, pos, dist, rng))
+        stars.append(BackgroundStar(rng.choice(images), star_scale, pos, dist, rng))
     return stars

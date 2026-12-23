@@ -14,31 +14,19 @@ number_keys = [
     (pg.K_9, pg.K_KP_9),
 ]
 
-
-def contains_number(keys, number):
-    key, keypad = number_keys[number]
-    return keys[key] or keys[keypad]
-
-
-def contains_up(keys):
-    return keys[pg.K_UP] or keys[pg.K_w]
-
-
-def contains_left(keys):
-    return keys[pg.K_LEFT] or keys[pg.K_a]
+up = (pg.K_UP, pg.K_w)
+left = (pg.K_LEFT, pg.K_a)
+down = (pg.K_DOWN, pg.K_s)
+right = (pg.K_RIGHT, pg.K_d)
+shift = (pg.K_RSHIFT, pg.K_LSHIFT)
+ctrl = (pg.K_RCTRL, pg.K_LCTRL)
+manual_controls = up + left + down + right + ctrl
 
 
-def contains_down(keys):
-    return keys[pg.K_DOWN] or keys[pg.K_s]
+def contains(pressed, pair):
+    first, second = pair
+    return pressed[first] or pressed[second]
 
 
-def contains_right(keys):
-    return keys[pg.K_RIGHT] or keys[pg.K_d]
-
-
-def contains_shift(keys):
-    return keys[pg.K_RSHIFT] or keys[pg.K_LSHIFT]
-
-
-def contains_ctrl(keys):
-    return keys[pg.K_RCTRL] or keys[pg.K_LCTRL]
+def contains_number(pressed, number):
+    return contains(pressed, number_keys[number])

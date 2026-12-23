@@ -33,6 +33,8 @@ class Ship(RotatingSprite):
 
     def autopilot_update(self, target_pos, dt):
         target_dir = vecs.normalize(target_pos - self.pos)
+        lateral_vel = self.vel - np.dot(self.vel, target_dir) * target_dir
+        target_dir = vecs.normalize(target_dir * (self.engine.forward_thrust / self.mass) - lateral_vel)
         long_mult = (0.5 + 0.5 * np.dot(target_dir, self.dir)) ** 24.0
         angle_diff = (math.atan2(target_dir[1], target_dir[0]) - self.angle) % constants.two_pi
         lat_mult = 1.0 - long_mult if angle_diff < math.pi else long_mult - 1.0
@@ -65,9 +67,9 @@ class PlayerShip(Ship):
         elif pressed is None:
             self.move(0.0, 0.0, False, False, dt)
         else:
-            lat_mult = keys.contains_right(pressed) - keys.contains_left(pressed)
-            long_mult = keys.contains_up(pressed) - keys.contains_down(pressed)
-            self.move(lat_mult, long_mult, keys.contains_shift(pressed), keys.contains_ctrl(pressed), dt)
+            lat_mult = keys.contains(pressed, keys.right) - keys.contains(pressed, keys.left)
+            long_mult = keys.contains(pressed, keys.up) - keys.contains(pressed, keys.down)
+            self.move(lat_mult, long_mult, keys.contains(pressed, keys.shift), keys.contains(pressed, keys.ctrl), dt)
 
 
 class InterceptShip(Ship):

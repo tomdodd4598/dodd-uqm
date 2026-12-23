@@ -1,0 +1,51 @@
+Acid&&s&&Cratered&&Green&&2,3&&3.75,5.25&&2,3&&Sulfuric Acid,0,4,11,20;;Hydrochloric Acid,0,4,11,20;;Formic Acid,0,4,11,20;;Hydrogen Cyanide,0,4,11,20;;Phosphoric Acid,0,4,11,20;;Nitric Acid,0,4,11,20
+Alkali&&s&&Cratered&&Green&&2,3&&3.75,5.25&&4,5&&Calcium,0,4,6,15;;Barium,0,4,6,15;;Strontium,0,4,6,15
+Auric&&s&&Smooth&&Yellow&&1,1&&4.75,6.25&&4,5&&Gold,0,8,11,20;;Gold,0,8,11,20;;Gold,0,8,11,20
+Azure&&s&&Cratered&&Blue&&4,5&&2.75,4.25&&4,5&&Indium,0,4,1,10;;Molybdenum,0,4,1,10;;Vanadium,0,4,1,10
+Carbide&&s&&Cratered&&Red&&2,3&&3.75,5.25&&2,3&&Carbon,0,4,11,20;;Carbon,0,4,11,20;;Carbon,0,4,11,20
+Chlorine&&m&&Cratered&&Green&&6,7&&3.75,5.25&&2,3&&Chlorine,0,4,11,20;;Chlorine,0,4,11,20;;Hydrochloric Acid,0,4,11,20;;Hydrochloric Acid,0,4,11,20;;Zinc,0,4,1,10;;Gallium,0,1,1,10
+Chondrite&&s&&Cratered&&Purple&&6,7&&3.75,5.25&&1,1&&Ethanol,0,4,11,20;;Free Radicals,0,4,11,20
+Cimmerian&&s&&Smooth&&Red&&2,3&&4.75,6.25&&1,1&&Methane,0,4,6,15;;Ammonia,0,4,6,15;;Methanol,0,4,6,15;;Lithium,0,4,6,15
+Copper&&s&&Smooth&&Green&&1,1&&4.75,6.25&&4,5&&Copper,0,8,11,20;;Copper,0,8,11,20
+Crimson&&s&&Cratered&&Red&&1,1&&3.75,5.25&&6,7&&Barium,0,4,1,10;;Boron,0,4,1,10;;Beryllium,0,4,1,10;;Bismuth,0,4,1,10;;Bromine,0,4,1,10
+Cyanic&&s&&Smooth&&Green&&1,1&&1.75,3.25&&2,3&&Cyanoacetylene,0,8,11,20
+Dust&&s&&Cratered&&Red&&2,3&&2.75,4.25&&4,5&&Bismuth,0,4,1,10;;Aluminum,0,4,1,10;;Potassium,0,4,1,10
+Emerald&&m&&Smooth&&Green&&1,1&&2.75,4.25&&1,1&&Aguuti Nodules,0,8,11,20;;Emerald,0,8,11,20
+Fluorescent&&m&&Cratered&&Violet&&2,3&&4.75,6.25&&2,3&&Technetium,0,8,11,20;;Neon,0,8,11,20;;Radon,0,4,1,10;;Potassium,0,4,1,10
+Gas Giant&&l&&Gaseous&&Various&&1,1&&0.5,1.5&&8,8&&Hydrogen,0,8,11,20;;Helium,0,4,11,20;;Ammonia,0,4,6,15
+Green&&s&&Cratered&&Green&&4,5&&3.75,5.25&&6,7&&Praseodymium,0,4,11,20;;Neodymium,0,4,11,20
+Halide&&s&&Cratered&&Green&&1,1&&2.75,4.25&&2,3&&Fluorine,0,4,6,15;;Bromine,0,4,6,15;;Bromine,0,4,6,15;;Astatine,0,4,6,15;;Iodine,0,4,6,15
+Hydrocarbon&&m&&Smooth&&Blue&&2,3&&3.75,5.25&&2,3&&Oil,0,8,11,20;;Methane,0,4,11,20;;Bismuth,0,4,1,10;;Tantalum,0,1,1,10
+Infrared&&s&&Cratered&&Red&&2,3&&3.75,5.25&&6,7&&Mercury,0,4,11,20
+Iodine&&m&&Cratered&&Green&&4,5&&2.75,4.25&&4,5&&Iodine,0,4,11,20;;Magnesium,0,4,1,10;;Tungsten,0,1,1,10
+Lanthanide&&s&&Cratered&&Yellow&&6,7&&4.75,6.25&&2,3&&Lanthanum,0,4,6,15;;Cerium,0,4,6,15;;Praseodymium,0,4,6,15;;Neodymium,0,4,6,15;;Promethium,0,4,6,15;;Samarium,0,4,6,15;;Gadolinium,0,4,6,15;;Terbium,0,4,6,15
+Magma&&m&&Smooth&&Red&&8,8&&4.75,6.25&&2,3&&Lead,0,4,1,10;;Nickel,0,4,1,10;;Iron,0,4,1,10
+Magnetic&&m&&Cratered&&Green&&6,7&&4.75,6.25&&1,1&&Zinc,0,4,11,20;;Nickel,0,4,6,15;;Magnetic Monopoles,0,1,1,10;;Niobium,0,4,1,10;;Iron,0,4,11,20
+Maroon&&m&&Cratered&&Red&&1,1&&2.75,4.25&&4,5&&Cesium,0,4,6,15;;Silicon,0,4,6,15;;Phosphorus,0,4,6,15;;Rhodium,0,4,6,15;;Cadmium,0,4,6,15
+Metal&&s&&Cratered&&Orange&&2,3&&4.75,6.25&&6,7&&Iron,0,8,11,20;;Nickel,0,4,11,20;;Vanadium,0,4,6,15;;Silver,0,4,6,15;;Uranium,0,4,11,20;;Sulfur,0,4,6,15;;Copper,0,4,11,20
+Noble&&s&&Cratered&&Blue&&1,1&&1.75,3.25&&2,3&&Neon,0,4,1,10;;Radon,0,4,1,10;;Argon,0,4,1,10;;Krypton,0,4,1,10;;Xenon,0,4,1,10;;Helium,0,4,1,10
+Oolite&&s&&Cratered&&Violet&&2,3&&4.75,6.25&&6,7&&Holmium,0,4,6,15;;Erbium,0,4,6,15;;Thulium,0,4,6,15;;Ytterbium,0,4,6,15;;Lutetium,0,4,6,15;;Palladium,0,4,6,15;;Silver,0,4,6,15;;Iridium,0,4,6,15
+Opalescent&&s&&Cratered&&Cyan&&2,3&&2.75,4.25&&1,1&&Samarium,0,4,1,10;;Gadolinium,0,4,1,10;;Argon,0,4,1,10;;Lithium,0,4,1,10;;Silicon,0,4,1,10;;Arsenic,0,4,1,10
+Organic&&m&&Smooth&&Cyan&&4,5&&3.75,5.25&&2,3&&Free Radicals,0,4,11,20;;Formaldehyde,0,4,11,20;;Carbon,0,4,11,20;;Carbon Dioxide,0,4,11,20
+Pellucid&&s&&Cratered&&Purple&&1,1&&2.75,4.25&&2,3&&Tzo Crystals,0,1,1,10
+Plutonic&&m&&Cratered&&Yellow&&2,3&&4.75,6.25&&6,7&&Beryllium,0,8,11,20;;Boron,0,8,11,20;;Lanthanum,0,4,6,15;;Astatine,0,4,6,15;;Francium,0,4,6,15;;Titanium,0,4,1,10;;Cerium,0,4,6,15
+Primordial&&m&&Cratered&&Green&&8,8&&3.75,5.25&&6,7&&Cesium,0,4,6,15;;Barium,0,4,6,15;;Rubidium,0,4,6,15;;Methane,0,8,11,20;;Ammonia,0,8,11,20
+Purple&&s&&Cratered&&Purple&&2,3&&2.75,4.25&&2,3&&Rhenium,0,4,6,15;;Cadmium,0,4,6,15
+Quasi-degenerate&&s&&Smooth&&Green&&4,5&&4.75,6.25&&1,1&&Degenerate Matter,0,4,6,15;;Neutronium,0,4,1,10
+Radioactive&&s&&Cratered&&Orange&&1,1&&5.75,7.25&&2,3&&Astatine,0,4,6,15;;Francium,0,4,6,15;;Radium,0,4,6,15;;Actinium,0,4,6,15;;Thorium,0,4,6,15;;Protactinium,0,4,6,15
+Rainbow&&m&&Smooth&&Rainbow&&1,1&&2.75,4.25&&2,3&&Actinium,0,4,11,20;;Thorium,0,4,11,20;;Protactinium,0,4,11,20;;Neptunium,0,4,11,20;;Plutonium,0,4,11,20;;Ozone,0,8,11,20;;Ozone,0,8,11,20
+Redux&&m&&Cratered&&Green&&2,3&&3.75,5.25&&2,3&&Bromine,0,4,6,15;;Oxygen,0,4,6,15;;Fluorine,0,4,6,15;;Sulfur,0,4,6,15;;Chlorine,0,4,6,15;;Iodine,0,4,6,15;;Zirconium,0,4,1,10
+Ruby&&m&&Smooth&&Red&&1,1&&2.75,4.25&&2,3&&Tzo Crystals,0,8,11,20;;Ruby,0,8,11,20
+Sapphire&&m&&Smooth&&Cyan&&1,1&&2.75,4.25&&1,1&&Reisburg Helices,0,8,11,20;;Sapphire,0,8,11,20
+Selenic&&s&&Cratered&&White&&1,1&&2.75,4.25&&2,3&&Iron,0,4,1,10;;Aluminum,0,4,1,10;;Calcium,0,4,6,15
+Shattered&&m&&Cratered&&Orange&&8,8&&3.75,5.25&&1,1&&Palladium,0,8,11,20;;Iridium,0,8,11,20;;Technetium,0,8,11,20;;Polonium,0,8,11,20;;Sodium,0,8,11,20;;Manganese,0,8,11,20;;Chromium,0,8,11,20
+Superdense&&s&&Smooth&&Purple&&6,7&&5.75,7.25&&6,7&&Lead,0,4,6,15;;Osmium,0,4,6,15
+Telluric&&m&&Cratered&&Blue&&2,3&&3.75,5.25&&6,7&&Iridium,0,4,6,15;;Ruthenium,0,4,6,15;;Thallium,0,4,6,15
+Treasure&&s&&Smooth&&Yellow&&1,1&&5.75,7.25&&2,3&&Palladium,0,4,11,20;;Silver,0,4,11,20;;Silver,0,4,11,20;;Iridium,0,4,11,20;;Gold,0,4,11,20;;Platinum,0,4,11,20
+Ultramarine&&s&&Cratered&&Blue&&1,1&&1.75,3.25&&6,7&&Krypton,0,4,6,15;;Cobalt,0,4,6,15;;Holmium,0,4,6,15
+Ultraviolet&&m&&Cratered&&Violet&&4,5&&4.75,6.25&&6,7&&Polonium,0,8,11,20;;Gold,0,8,11,20;;Phosphorus,0,8,11,20;;Scandium,0,4,6,15
+Urea&&s&&Cratered&&Yellow&&6,7&&2.75,4.25&&6,7&&Ammonia,0,4,1,10;;Formaldehyde,0,4,6,15
+Vinylogous&&m&&Cratered&&Purple&&2,3&&3.75,5.25&&1,1&&Titanium,0,4,1,10;;Arsenic,0,4,1,10;;Potassium,0,4,1,10;;Rhenium,0,4,1,10
+Water&&m&&Cratered&&Blue&&2,3&&3.75,5.25&&4,5&&Iron,0,4,1,10;;Aluminum,0,4,1,10;;Tin,0,4,1,10;;Lead,0,4,1,10;;Uranium,0,1,1,10;;Molybdenum,0,1,1,10
+Xenolithic&&m&&Cratered&&Cyan&&2,3&&3.75,5.25&&4,5&&Aluminum,0,8,11,20;;Platinum,0,4,1,10;;Germanium,0,1,1,10
+Yttric&&s&&Cratered&&Violet&&2,3&&4.75,6.25&&4,5&&Ytterbium,0,8,11,20;;Yttrium,0,8,11,20

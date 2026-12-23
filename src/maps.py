@@ -9,6 +9,7 @@ import data
 import game
 import helpers
 import keys
+import quasispace
 
 from functools import cached_property
 from pygame import Rect, Surface
@@ -41,10 +42,9 @@ class Element:
         self.sprite.draw(camera)
 
 
-class HyperSpaceSystemElement(Element):
-    def __init__(self, system):
-        image = assets.get_hyperspace_star(color_map[system.color], size_map[system.size])
-        super().__init__(system, image, 2.0, helpers.coords_to_pos(system.coords))
+class InterstellarElement(Element):
+    def __init__(self, body, image, scale=2.0):
+        super().__init__(body, image, scale, helpers.coords_to_pos(body.coords))
 
 
 class TrueSpaceElement(Element):
@@ -57,7 +57,7 @@ class TrueSpaceElement(Element):
         padding = max(2, text.get_height() // 5)
         label = Surface((text.get_width() + 4 * padding, text.get_height() + 2 * padding), pg.SRCALPHA)
         label.fill((16, 26, 41, 235))
-        label.fill(self.ellipse_color, (0, 0, padding, label.get_height()))
+        label.fill(self.color, (0, 0, padding, label.get_height()))
         label.blit(text, (2 * padding, padding))
         return label
 
@@ -93,7 +93,7 @@ class TrueSpaceElement(Element):
             ring = rect.move(0, -screen.view_rect.top)
             thickness = int(2.5 + 1.5 * pulse)
             pg.draw.ellipse(screen.view, (5, 9, 17), ring.inflate(2, 2), thickness + 2)
-            pg.draw.ellipse(screen.view, self.ellipse_color, ring, thickness)
+            pg.draw.ellipse(screen.view, self.color, ring, thickness)
             return rect
 
         center = screen.display_center
@@ -104,7 +104,7 @@ class TrueSpaceElement(Element):
         rect.clamp_ip(screen.view_rect)
 
         surf = Surface(rect.size, pg.SRCALPHA)
-        pg.draw.ellipse(surf, (*self.ellipse_color, int(159.375 + 95.625 * pulse)), surf.get_rect())
+        pg.draw.ellipse(surf, (*self.color, int(159.375 + 95.625 * pulse)), surf.get_rect())
         screen.draw(surf, rect)
         return rect
 
@@ -115,7 +115,7 @@ class SolarSystemStarElement(TrueSpaceElement):
         color = color_map[system.color]
         image = assets.load_image(assets.get_truespace_star(color))
         super().__init__(system, image, screen_scale(image, scale), np.zeros(2))
-        self.ellipse_color = pg.Color(color)[:3]
+        self.color = pg.Color(color)[:3]
         self.marker_size = (round(game.screen.display_min_dim / 6),) * 2
         minimap_scale = screen_scale(image, space_map.minimap_scale * scale)
         self.minimap_sprite = HUDSprite(image, minimap_scale, space_map.minimap_pos(self.sprite.pos))
@@ -128,7 +128,7 @@ class PlanetElement(TrueSpaceElement):
     def __init__(self, body, scale, pos):
         self.image = assets.load_image(assets.get_planet(body.type_name, body.orbit))
         super().__init__(body, self.image, screen_scale(self.image, scale), pos, body.tilt * constants.rads)
-        self.ellipse_color = helpers.temperature_color(body.temperature)
+        self.color = helpers.temperature_color(body.temperature)
         self.marker_size = self.sprite.base_image.get_size()
 
 
@@ -142,7 +142,7 @@ class CentralPlanetElement(PlanetElement):
         ])
 
     def draw(self, camera):
-        pg.draw.line(game.screen.display, self.ellipse_color, self.line_pos - camera, -self.line_pos - camera, 1)
+        pg.draw.line(game.screen.display, self.color, self.line_pos - camera, -self.line_pos - camera, 1)
         super().draw(camera)
 
 
@@ -159,7 +159,7 @@ class OrbitingElement(PlanetElement):
 
     def draw(self, camera):
         rect = self.ellipse_rect.move(*np.rint(-camera))
-        pg.draw.ellipse(game.screen.display, self.ellipse_color, rect, 1)
+        pg.draw.ellipse(game.screen.display, self.color, rect, 1)
         super().draw(camera)
 
 
@@ -176,7 +176,7 @@ class SolarSystemPlanetElement(OrbitingElement):
         self.minimap_sprite = HUDSprite(self.image, screen_scale(self.image, sprite_scale), space_map.minimap_pos(self.sprite.pos))
 
     def minimap_draw(self, camera):
-        pg.draw.ellipse(game.screen.display, self.ellipse_color, self.minimap_ellipse_rect, 1)
+        pg.draw.ellipse(game.screen.display, self.color, self.minimap_ellipse_rect, 1)
         self.minimap_sprite.draw(camera)
 
 
@@ -220,13 +220,19 @@ class Map:
             occupied.append(elem.draw_name(rect, bounds, occupied))
 
 
-class HyperSpaceMap(Map):
+class InterstellarMap(Map):
     scale = 1.0
 
-    def __init__(self):
+    def __init__(self, fixed, timed_portal):
         super().__init__()
-        for system in data.systems.values():
-            self.elems.append(HyperSpaceSystemElement(system))
+        self.fixed = fixed
+        self.timed_portal = timed_portal
+        self.set_time(game.instance.time)
+
+    def set_time(self, time):
+        self.elems = self.fixed.copy()
+        if quasispace.entrance_open(time):
+            self.elems.append(self.timed_portal)
         self.rects = [elem.sprite.rect for elem in self.elems]
 
     def elements_in(self, rect):
@@ -240,19 +246,44 @@ class HyperSpaceMap(Map):
         return self.elements_in(ship.rect)
 
 
+class HyperSpaceMap(InterstellarMap):
+    def __init__(self):
+        stars = []
+        for system in data.systems.values():
+            image = assets.get_hyperspace_star(color_map[system.color], size_map[system.size])
+            stars.append(InterstellarElement(system, image))
+        entrance = InterstellarElement(quasispace.entrance, assets.get_hyperspace_quasi_hole())
+        super().__init__(stars, entrance)
+
+
+class QuasiSpaceMap(InterstellarMap):
+    def __init__(self):
+        image = assets.get_quasispace_hole()
+        landmarks = [InterstellarElement(portal, image) for portal in quasispace.fixed_portals]
+        landmarks.append(InterstellarElement(quasispace.falay, assets.get_falay(), 1.0))
+        super().__init__(landmarks, InterstellarElement(quasispace.portal_a, image))
+
+
 class SolarSystemMap(Map):
     def __init__(self, system, time):
         super().__init__(system)
         star_scale = (2.0 * system.radius ** constants.inv_3) ** constants.inv_3
         self.scale = 1.0 / (star_scale * star_scale)
+        self.au_size = self.scale * helpers.au_scale(system.radius) * game.screen.display_size
         orbit, radius = get_body_limits(system.planets, 0.025 * math.sqrt(system.radius), 0.16)
         orbit_scale, _ = helpers.planet_scales(system.radius, orbit, radius)
         self.half_size = (self.scale * orbit_scale + 0.5) * game.screen.display_size
         self.minimap_scale = min(game.screen.minimap_half_size / self.half_size)
 
         self.elems.append(SolarSystemStarElement(self, star_scale))
-        for planet in system.planets:
-            self.elems.append(SolarSystemPlanetElement(self, planet, time))
+        self.set_time(time)
+
+    def set_time(self, time):
+        self.elems[1:] = [SolarSystemPlanetElement(self, planet, time) for planet in self.system.planets]
+
+    def orbital_coords(self, pos):
+        pos = pos / self.au_size
+        return pos * np.dot(pos, pos)
 
     def minimap_pos(self, pos):
         return np.rint(game.screen.minimap_rect.center + self.minimap_scale * pos)
@@ -264,9 +295,16 @@ class PlanetarySystemMap(Map):
         orbit, radius = get_body_limits(planet.moons, 15.0 * planet.radius ** 0.125, 0.08 * planet.radius)
         orbit_scale, radius_scale = helpers.moon_scales(planet.radius, orbit, radius)
         self.scale = 0.5 / (orbit_scale + radius_scale)
+        self.er_size = self.scale * helpers.er_scale(planet.radius) * game.screen.display_size
         self.half_size = 0.5 * game.screen.display_size
+        self.set_time(time)
 
-        self.elems.append(CentralPlanetElement(system, planet, time, self.scale))
-        for moon in planet.moons:
-            orbit_scale, radius_scale = helpers.moon_scales(planet.radius, moon.orbit, moon.radius)
-            self.elems.append(OrbitingElement(planet, moon, time, self.scale, orbit_scale, radius_scale))
+    def set_time(self, time):
+        self.elems = [CentralPlanetElement(self.system, self.planet, time, self.scale)]
+        for moon in self.planet.moons:
+            orbit_scale, radius_scale = helpers.moon_scales(self.planet.radius, moon.orbit, moon.radius)
+            self.elems.append(OrbitingElement(self.planet, moon, time, self.scale, orbit_scale, radius_scale))
+
+    def orbital_coords(self, pos):
+        pos = pos / self.er_size
+        return pos * math.hypot(*pos)

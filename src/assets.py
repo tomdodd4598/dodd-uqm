@@ -58,3 +58,7 @@ def get_hyperspace_quasi_hole():
 
 def get_quasispace_hole():
     return image_dir / 'quasispace' / 'hole.png'
+
+
+def get_falay():
+    return image_dir / 'quasispace' / 'falay.png'

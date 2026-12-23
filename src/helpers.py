@@ -34,8 +34,12 @@ def orbit_angle(parent, body, time):
     return body.initial_angle + body.direction * rate * time * math.sqrt(parent.mass / body.orbit ** 3)
 
 
+def au_scale(star_radius):
+    return 4.0 * star_radius ** 0.125
+
+
 def planet_scales(star_radius, orbit, radius):
-    orbit_scale = 4.0 * star_radius ** 0.125 * orbit ** constants.inv_3
+    orbit_scale = au_scale(star_radius) * orbit ** constants.inv_3
     radius_scale = (7.16 + radius) / 43.92
     return orbit_scale, radius_scale
 
@@ -44,8 +48,12 @@ def central_planet_scale(planet_radius):
     return (7.16 + planet_radius) / 32.94
 
 
+def er_scale(planet_radius):
+    return 0.275 * central_planet_scale(planet_radius)
+
+
 def moon_scales(planet_radius, orbit, radius):
-    orbit_scale = 0.275 * central_planet_scale(planet_radius) * math.sqrt(orbit)
+    orbit_scale = er_scale(planet_radius) * math.sqrt(orbit)
     radius_scale = (7.16 + planet_radius) * (0.56 + radius / planet_radius) / 72.0
     return orbit_scale, radius_scale
 

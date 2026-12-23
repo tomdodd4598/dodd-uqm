@@ -58,7 +58,7 @@ def loop():
         for event in pg.event.get():
             if event.type == pg.QUIT:
                 return
-            instance.mode.handle_event(event)
+            instance.mode = instance.mode.handle_event(event)
 
         if dt == 0.0:
             continue

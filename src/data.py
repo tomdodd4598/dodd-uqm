@@ -169,6 +169,41 @@ def load_lifeform_types():
         lifeform_types[name] = LifeformTypeData(name, behaviour, intelligence, value, health, speed, danger)
 
 
+@dataclass
+class PlanetTypeData:
+    name: str
+    size: str
+    surface: str
+    color: str
+    tectonics: tuple[int, int]
+    density: tuple[float, float]  # g/cm^3
+    weather: tuple[int, int]
+    minerals: list
+
+
+planet_types = {}
+
+
+def load_planet_types():
+    planet_types.clear()
+    for parts in data_records('planets'):
+        name = parts[0]
+        size = parts[1]
+        surface = parts[2]
+        color = parts[3]
+        tectonics = tuple(map(int, parts[4].split(',')))
+        density = tuple(map(float, parts[5].split(',')))
+        weather = tuple(map(int, parts[6].split(',')))
+        minerals = []
+        for part in split_list(parts[7]):
+            info = part.split(',')
+            mineral_type = mineral_types[info[0]]
+            quantity = tuple(map(int, info[1:3]))
+            quality = tuple(map(int, info[3:5]))
+            minerals.append((mineral_type, quantity, quality))
+        planet_types[name] = PlanetTypeData(name, size, surface, color, tectonics, density, weather, minerals)
+
+
 systems = {}
 systems_by_upper_name = {}
 
@@ -276,6 +311,7 @@ def load_thrusters():
 def load():
     load_mineral_types()
     load_lifeform_types()
+    load_planet_types()
     load_systems()
     load_races()
     load_ships()

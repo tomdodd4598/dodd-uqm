@@ -3,18 +3,22 @@ import numpy as np
 import pygame as pg
 import random
 
+import arrival
 import backgrounds
 import constants
 import data
 import game
 import helpers
+import keys
 import navigation
+import quasispace
 import spaces
 
 from engines import Engine
 from fades import Fade
-from maps import HyperSpaceMap, SolarSystemMap, PlanetarySystemMap
-from maps import HyperSpaceSystemElement, PlanetElement, OrbitingElement
+from locations import Portal
+from maps import HyperSpaceMap, QuasiSpaceMap, SolarSystemMap, PlanetarySystemMap
+from maps import InterstellarElement, PlanetElement, OrbitingElement
 from ships import InterceptShip
 
 
@@ -44,7 +48,7 @@ class SpaceMode:
         return self.search_text is not None
 
     def set_destination(self, destination):
-        body = destination.next_body(self.system, self.planet) if destination else None
+        body = destination.next_body(self.space, self.system, self.planet) if destination else None
         self.destination = destination if body is not None else None
         self.autopilot_target = self.space_map.element_for(body) if body is not None else None
 
@@ -61,13 +65,22 @@ class SpaceMode:
             ship.set_rect()
         self.ignored_element = next(self.colliding_elements(), None)
 
-    def update_search(self):
+    def search(self, text):
         visited = game.instance.player.visited_systems
-        completion, destination = navigation.search(
-            self.search_text, data.systems_by_upper_name, visited, self.system, self.planet
-        )
+        return navigation.search(text, data.systems_by_upper_name, visited, self.system, self.planet)
+
+    def update_search(self):
+        completion, destination = self.search(self.search_text)
         self.search_valid = bool(completion) or not self.search_text
         return completion, destination
+
+    def change_date(self, days):
+        game.instance.time += days
+        self.space_map.set_time(game.instance.time)
+        if self.ignored_element is not None:
+            self.ignored_element = self.space_map.element_for(self.ignored_element.body)
+        if self.autopilot_target is not None:
+            self.autopilot_target = self.space_map.element_for(self.autopilot_target.body)
 
     def handle_search_key(self, event):
         if event.key in (pg.K_ESCAPE, pg.K_F6):
@@ -94,10 +107,12 @@ class SpaceMode:
 
     def handle_event(self, event):
         if event.type != pg.KEYDOWN:
-            return
+            return self
 
         if event.key == pg.K_F1:
             self.paused = not self.paused
+        elif self.paused and event.key in (pg.K_PAGEUP, pg.K_PAGEDOWN):
+            self.change_date(1 if event.key == pg.K_PAGEUP else -1)
         elif self.searching:
             self.handle_search_key(event)
         elif event.key == pg.K_F6:
@@ -106,10 +121,12 @@ class SpaceMode:
         elif not self.paused:
             if event.key == pg.K_m:
                 self.minimap = not self.minimap
-            else:
+            elif event.key == pg.K_p and self.planet is not None:
+                self.destination = None
+                self.autopilot_target = self.space_map.element_for(self.planet)
+            elif event.key in keys.manual_controls:
                 self.set_destination(None)
-                if event.key == pg.K_p and self.planet is not None:
-                    self.autopilot_target = self.space_map.element_for(self.planet)
+        return self
 
     def outside_map_bounds(self):
         return False
@@ -138,7 +155,7 @@ class SpaceMode:
     def draw(self, camera):
         game.screen.refresh()
 
-        backgrounds.draw(self.background_sprites, camera)
+        backgrounds.draw(game.screen.display, self.background_sprites, camera)
 
         for elem in self.space_map.visible_elements(camera):
             elem.draw(camera)
@@ -206,6 +223,8 @@ class SpaceMode:
                     break
 
         if mode is not self:
+            if not isinstance(mode, SpaceMode):
+                return mode.update(pressed_keys, dt)
             mode.search_text = self.search_text
             if mode.searching:
                 mode.update_search()
@@ -269,7 +288,7 @@ class SolarSystemMode(TrueSpaceMode):
             pg.draw.rect(screen.display, edge_color[1], minimap_rect.move(border, border))
             pg.draw.rect(screen.display, self.space.color, screen.minimap_rect)
 
-            backgrounds.draw(self.minimap_background_sprites, camera)
+            backgrounds.draw(screen.display, self.minimap_background_sprites, camera)
 
             for elem in self.space_map.elems:
                 elem.minimap_draw(camera)
@@ -299,6 +318,10 @@ class PlanetarySystemMode(TrueSpaceMode):
         self.fade = Fade(self.space.color, 1.0)
         game.clock.tick()
 
+    def change_date(self, days):
+        super().change_date(days)
+        self.solar_system_mode.space_map.set_time(game.instance.time)
+
     def leave_system(self):
         mode = self.solar_system_mode
         mode.place_player(mode.space_map.element_for(self.planet), self.player_ship.angle)
@@ -307,19 +330,78 @@ class PlanetarySystemMode(TrueSpaceMode):
         return mode
 
     def enter(self, elem):
-        self.set_destination(None)
-        self.place_player(elem, self.player_ship.angle)
-        self.paused = True
+        return OrbitMode(self, elem)
+
+
+class ArrivalMode:
+    def __init__(self, flight, elem):
+        self.flight = flight
+        self.body = elem.body
+        flight.search_text = None
+        flight.set_destination(None)
+        flight.place_player(elem, flight.player_ship.angle)
+        flight.fade = None
+
+    def handle_event(self, event):
+        if event.type == pg.KEYDOWN and event.key == pg.K_ESCAPE:
+            return self.flight
+        return self
+
+    def update(self, pressed_keys, dt):
+        game.screen.draw(self.report, (0, 0))
+        game.screen.hud.draw_arrival(self, game.instance.time)
         return self
 
 
-class HyperSpaceMode(SpaceMode):
-    entry_type = HyperSpaceSystemElement
+class OrbitMode(ArrivalMode):
+    status = 'IN ORBIT'
 
+    def __init__(self, flight, elem):
+        super().__init__(flight, elem)
+        self.report = arrival.render(elem, flight.background_sprites, flight.get_camera())
+
+
+class HomeworldMode(ArrivalMode):
+    status = 'HOMEWORLD'
+
+    def __init__(self, flight, elem):
+        super().__init__(flight, elem)
+        self.report = arrival.render_background(flight.background_sprites, flight.get_camera())
+        arrival.draw_homeworld(self.report, elem)
+
+
+class FalayMode(ArrivalMode):
+    status = '???'
+
+    def __init__(self, flight, elem):
+        super().__init__(flight, elem)
+        self.report = pg.Surface(game.screen.display_rect.size)
+        self.report.fill(flight.space.color)
+        backgrounds.draw(self.report, flight.background_sprites, flight.get_camera())
+        arrival.draw_homeworld(self.report, elem)
+
+
+class InterstellarMode(SpaceMode):
+    entry_type = InterstellarElement
+
+    def __init__(self, space, space_map, destination=None):
+        super().__init__(space, space_map, destination)
+        self.background_sprites = backgrounds.interstellar_stars(space, self.scale)
+        game.clock.tick()
+
+    def get_camera(self):
+        return self.player_ship.pos - game.screen.display_center
+
+    def traverse(self, portal, mode):
+        pos = helpers.coords_to_pos(portal.destination_coords)
+        mode.player_ship.set_pos_vel(pos, np.zeros(2), self.player_ship.angle, 0.0)
+        mode.restore_position()
+        return mode
+
+
+class HyperSpaceMode(InterstellarMode):
     def __init__(self, destination=None):
         super().__init__(spaces.hyperspace, HyperSpaceMap(), destination)
-        self.background_sprites = backgrounds.hyperspace_stars(self.scale)
-        game.clock.tick()
 
     def spawn_npc_ship(self):
         ship_pos = self.player_ship.pos
@@ -336,11 +418,24 @@ class HyperSpaceMode(SpaceMode):
                 self.npc_ships.add(ship)
                 break
 
-    def get_camera(self):
-        return self.player_ship.pos - game.screen.display_center
-
     def enter(self, elem):
+        if isinstance(elem.body, Portal):
+            return self.traverse(elem.body, QuasiSpaceMode())
         system_map = SolarSystemMap(elem.body, game.instance.time)
         mode = SolarSystemMode(system_map, self.destination)
         mode.prepare_entry(self.player_ship.angle, margin=0.25)
         return mode
+
+
+class QuasiSpaceMode(InterstellarMode):
+    def __init__(self):
+        super().__init__(spaces.quasispace, QuasiSpaceMap())
+
+    def search(self, text):
+        homeworld = quasispace.falay
+        return navigation.search(text, {homeworld.name.upper(): homeworld})
+
+    def enter(self, elem):
+        if isinstance(elem.body, Portal):
+            return self.traverse(elem.body, HyperSpaceMode())
+        return FalayMode(self, elem)

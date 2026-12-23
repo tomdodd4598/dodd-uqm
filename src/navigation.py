@@ -1,21 +1,25 @@
 import helpers
+import spaces
 
 from dataclasses import dataclass
 from os.path import commonprefix
-from typing import Optional
+from typing import Optional, Union
 
 from data import PlanetData, SystemData
+from locations import Homeworld
 
 
 @dataclass(frozen=True)
 class Destination:
-    system: SystemData
+    location: Union[SystemData, Homeworld, spaces.Space]
     planet: Optional[PlanetData] = None
     moon: Optional[PlanetData] = None
 
-    def next_body(self, system, planet):
-        if self.system is not system:
-            return self.system
+    def next_body(self, space, system, planet):
+        if self.location is space:
+            return None
+        if self.location is not system:
+            return self.location
         if self.planet is not planet:
             return self.planet
         return self.moon
@@ -35,16 +39,19 @@ def get_body_names(system):
     return names
 
 
-def search(text, systems, visited, current_system=None, current_planet=None):
+def search(text, locations, visited=(), current_system=None, current_planet=None):
     if not text:
         return '', None
 
-    if text in systems:
-        return text, Destination(systems[text])
+    if current_system is not None:
+        locations = locations | {'HYPERSPACE': spaces.hyperspace}
+
+    if text in locations:
+        return text, Destination(locations[text])
 
     system_name, separator, _ = text.rpartition(' ')
     if separator:
-        system = systems.get(system_name) if system_name in visited else None
+        system = locations.get(system_name) if system_name in visited else None
     else:
         system = current_system
 
@@ -58,7 +65,7 @@ def search(text, systems, visited, current_system=None, current_planet=None):
             if moon_name in names:
                 return moon_name, names[moon_name]
 
-    completion = commonprefix([name for name in systems if name.startswith(text)])
+    completion = commonprefix([name for name in locations if name.startswith(text)])
     if not completion and system is not None:
         completion = commonprefix([
             name for name, dest in names.items() if name.startswith(query) and (dest.moon is None or name[-1].isalpha())
