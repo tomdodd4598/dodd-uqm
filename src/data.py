@@ -10,6 +10,26 @@ from dataclasses import dataclass
 from thrusters import Thruster
 
 
+sol_names = {
+    'Sol I': 'Mercury',
+    'Sol II': 'Venus',
+    'Sol III': 'Earth',
+    'Sol III-A': 'Luna',
+    'Sol IV': 'Mars',
+    'Sol V': 'Jupiter',
+    'Sol V-A': 'Io',
+    'Sol V-B': 'Europa',
+    'Sol V-C': 'Ganymede',
+    'Sol V-D': 'Callisto',
+    'Sol VI': 'Saturn',
+    'Sol VI-A': 'Titan',
+    'Sol VII': 'Uranus',
+    'Sol VIII': 'Neptune',
+    'Sol VIII-A': 'Triton',
+    'Sol IX': 'Pluto',
+}
+
+
 @dataclass
 class SystemData:
     name: str
@@ -83,7 +103,7 @@ def parse_planet_data(data, parent_name, is_moon):
     suffix = f'-{helpers.to_letter(number)}' if is_moon else f' {helpers.roman_numerals[number - 1]}'
     name = f'{parent_name}{suffix}'
     return PlanetData(
-        name=name,
+        name=sol_names.get(name, name),
         is_moon=is_moon,
         number=number,
         type_name=parts[1],
