@@ -27,3 +27,6 @@ __pycache__/
 .venv/
 src/__pycache__/
 src/.venv/
+
+assets/images/nav/
+assets/images/planets/

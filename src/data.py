@@ -60,7 +60,7 @@ class PlanetData:
     radius: float
     gravity: float
     day: float
-    tilt: int
+    tilt: float
     fuel_use: float
     minerals: list
     lifeforms: list
@@ -117,7 +117,7 @@ def parse_planet_data(data, parent_name, is_moon):
         radius=float(parts[9]),
         gravity=float(parts[10]),
         day=float(parts[11]),
-        tilt=int(parts[12]),
+        tilt=float(parts[12]),
         fuel_use=float(parts[13]),
         minerals=[parse_mineral_data(part) for part in split_list(parts[14], ';;')],
         lifeforms=[LifeformInstanceData(part) for part in split_list(parts[15], ';;')],

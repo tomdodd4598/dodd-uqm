@@ -35,21 +35,38 @@ def warning_color(value, yellow_above, red_above):
     return None
 
 
+def class_reading(name, level):
+    if level is None:
+        return name, 'None', '', None
+    return name, f'Class {level}', '', warning_color(level, 2, 5)
+
+
 def readings(body):
     celsius = body.temperature - 273.15
+    weather, tectonics = body.weather, body.tectonics
+    if body.type_name == 'Gas Giant':
+        atmosphere, unit = 'Super Thick', ''
+        tectonics = None
+    elif body.atmosphere < 0.0001:
+        atmosphere = 'None' if body.atmosphere == 0.0 else 'Trace'
+        unit = ''
+        weather = None
+    else:
+        atmosphere, unit = quantity(body.atmosphere), 'atm'
+
     left = [
         ('Orbital radius', quantity(body.orbit), 'ER' if body.is_moon else 'AU', None),
-        ('Atmosphere', quantity(body.atmosphere), 'atm', None),
+        ('Atmosphere', atmosphere, unit, None),
         ('Temperature', str(round(celsius)), '°C', warning_color(celsius, 100, 350)),
-        ('Weather class', str(body.weather), '', warning_color(body.weather, 2, 5)),
-        ('Tectonics class', str(body.tectonics), '', warning_color(body.tectonics, 2, 5)),
+        class_reading('Weather', weather),
+        class_reading('Tectonics', tectonics),
     ]
     right = [
         ('Mass', quantity(body.mass), '× Earth', None),
         ('Radius', quantity(body.radius), '× Earth', None),
         ('Surface gravity', quantity(body.gravity), 'g', None),
         ('Day length', quantity(body.day), 'd', None),
-        ('Axial tilt', f'{body.tilt}°', '', None),
+        ('Axial tilt', f'{body.tilt:g}°', '', None),
     ]
     return left, right
 
@@ -86,9 +103,12 @@ def draw_body(surface, elem, diameter):
 
     pg.draw.circle(surface, (39, 75, 95), center, guide, 1)
     length = max(2, diameter // 60)
-    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-        x, y = center[0] + dx * guide, center[1] + dy * guide
-        pg.draw.line(surface, (101, 183, 198), (x - dx * length, y - dy * length), (x + dx * length, y + dy * length))
+    for i in range(4):
+        angle = body.tilt * constants.rads + i * constants.pi_2
+        direction = np.array([math.cos(angle), math.sin(angle)])
+        start = np.rint(center + (guide - length) * direction)
+        end = np.rint(center + (guide + length) * direction)
+        pg.draw.line(surface, (101, 183, 198), start, end)
 
 
 def render_value(value, unit, color, value_font, unit_font):
