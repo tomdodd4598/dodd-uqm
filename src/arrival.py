@@ -149,9 +149,9 @@ def draw_readings(surface, body, spacing):
                 pg.draw.line(surface, (35, 62, 80), (x, line_y), (x + column_width, line_y))
 
 
-def render_background(stars, camera):
+def render_background(sprites, camera):
     surface = pg.Surface(game.screen.display_rect.size)
-    backgrounds.draw(surface, stars, camera)
+    backgrounds.draw(surface, sprites, camera)
     surface.fill((54, 64, 78), special_flags=pg.BLEND_RGB_MULT)
     surface.fill((4, 10, 18), special_flags=pg.BLEND_RGB_ADD)
     return surface
@@ -159,12 +159,12 @@ def render_background(stars, camera):
 
 def draw_homeworld(surface, elem):
     size = round(0.8 * min(game.screen.view_rect.size))
-    image = pg.transform.smoothscale(elem.sprite.base_image, (size, size))
+    image = pg.transform.smoothscale(elem.sprite.image, (size, size))
     surface.blit(image, image.get_rect(center=surface.get_rect().center))
 
 
-def render(elem, stars, camera):
-    surface = render_background(stars, camera)
+def render(elem, sprites, camera):
+    surface = render_background(sprites, camera)
     width, height = game.screen.view_rect.size
     draw_body(surface, elem, round(min(0.36 * width, 0.56 * height)))
     draw_readings(surface, elem.body, round(min(0.12 * width, 0.155 * height)))

@@ -9,5 +9,5 @@ class Space:
 
 
 truespace = Space('truespace', (0, 0, 0), 0.0, 0.1, 0.0, 0.04)
-hyperspace = Space('hyperspace', (63, 15, 15), 40.0, 0.5, 1200.0, 0.2)
-quasispace = Space('quasispace', (6, 76, 36), 80.0, 0.01, 2400.0, 0.1)
+hyperspace = Space('hyperspace', (98, 15, 15), 40.0, 0.5, 1200.0, 0.2)
+quasispace = Space('quasispace', (8, 167, 34), 80.0, 0.01, 2400.0, 0.1)

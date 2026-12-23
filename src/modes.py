@@ -155,9 +155,13 @@ class SpaceMode:
     def leave_system(self):
         raise NotImplementedError
 
-    def draw_scene(self, camera):
-        game.screen.refresh(self.space.color)
+    def animate(self, camera, dt):
+        view = game.screen.display_rect.move(*camera)
+        self.space_map.animate(view, dt)
+        for ship in self.npc_ships:
+            ship.animate(dt, ship is not self.encounter_ship and view.collidepoint(ship.rect.center))
 
+    def draw_scene(self, camera):
         backgrounds.draw(game.screen.display, self.background_sprites, camera)
 
         for elem in self.space_map.visible_elements(camera):
@@ -247,6 +251,7 @@ class SpaceMode:
             mode.transition = None
 
         camera = mode.get_camera()
+        mode.animate(camera, dt)
         mode.draw(camera)
         if pressed_keys is not None and mode.system is not None:
             mode.space_map.draw_highlights(camera, pressed_keys, mode.minimap)
@@ -303,6 +308,7 @@ class ShipTransition:
 
         ship = mode.player_ship
         camera = mode.camera_at(pos)
+        mode.animate(camera, dt)
         mode.draw_scene(camera)
 
         angle = ship.angle * constants.degs
@@ -358,7 +364,7 @@ class SolarSystemMode(TrueSpaceMode):
     def __init__(self, system_map, destination=None):
         super().__init__(system_map, destination)
         game.instance.player.visited_systems.add(self.system.name.upper())
-        self.background_sprites, self.minimap_background_sprites = backgrounds.truespace_stars(self.system.name, self.scale)
+        self.background_sprites, self.minimap_background_sprites = backgrounds.truespace_background(self.system, self.scale)
         self.fade = Fade(self.space.color, 1.0 / math.sqrt(self.scale))
         game.clock.tick()
 
@@ -437,12 +443,15 @@ class ArrivalMode:
             return self.flight
         return self
 
+    def draw_scene(self, dt):
+        game.screen.draw(self.scene, (0, 0))
+
     def update(self, pressed_keys, dt):
         if self.transition is not None:
             if self.transition.update(self, dt):
                 return self
             self.transition = None
-        game.screen.draw(self.report, (0, 0))
+        self.draw_scene(dt)
         game.screen.hud.draw_arrival(self, game.instance.time)
         return self
 
@@ -452,7 +461,7 @@ class OrbitMode(ArrivalMode):
 
     def __init__(self, flight, elem):
         super().__init__(flight, elem)
-        self.report = arrival.render(elem, flight.background_sprites, flight.get_camera())
+        self.scene = arrival.render(elem, flight.background_sprites, flight.get_camera())
 
 
 class HomeworldMode(ArrivalMode):
@@ -460,8 +469,8 @@ class HomeworldMode(ArrivalMode):
 
     def __init__(self, flight, elem):
         super().__init__(flight, elem)
-        self.report = arrival.render_background(flight.background_sprites, flight.get_camera())
-        arrival.draw_homeworld(self.report, elem)
+        self.scene = arrival.render_background(flight.background_sprites, flight.get_camera())
+        arrival.draw_homeworld(self.scene, elem)
 
 
 class FalayMode(ArrivalMode):
@@ -469,10 +478,21 @@ class FalayMode(ArrivalMode):
 
     def __init__(self, flight, elem):
         super().__init__(flight, elem)
-        self.report = pg.Surface(game.screen.display_rect.size)
-        self.report.fill(flight.space.color)
-        backgrounds.draw(self.report, flight.background_sprites, flight.get_camera())
-        arrival.draw_homeworld(self.report, elem)
+        self.elem = elem
+        self.background = pg.Surface(game.screen.display_rect.size)
+        self.background.fill(flight.space.color)
+        backgrounds.draw(self.background, flight.background_sprites, flight.get_camera())
+        self.scene = self.background.copy()
+        self.frame = None
+
+    def draw_scene(self, dt):
+        self.elem.animation.update(dt, True)
+        if self.frame is not self.elem.animation.frame:
+            self.frame = self.elem.animation.frame
+            self.elem.animation.apply(self.elem.sprite)
+            self.scene.blit(self.background, (0, 0))
+            arrival.draw_homeworld(self.scene, self.elem)
+        super().draw_scene(dt)
 
 
 class InterstellarMode(SpaceMode):
@@ -482,6 +502,10 @@ class InterstellarMode(SpaceMode):
         super().__init__(space, space_map, destination)
         self.background_sprites = backgrounds.interstellar_stars(space, self.scale)
         game.clock.tick()
+
+    def draw_scene(self, camera):
+        game.screen.refresh(self.space.color)
+        super().draw_scene(camera)
 
     def traverse(self, portal, mode):
         pos = helpers.coords_to_pos(portal.destination_coords)

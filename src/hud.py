@@ -10,10 +10,10 @@ from datetime import timedelta
 
 bar_colors = {
     spaces.truespace: ((16, 26, 41), (6, 18, 29), (87, 114, 138), (5, 9, 17), (77, 150, 167)),
-    spaces.hyperspace: ((66, 22, 30), (40, 11, 19), (171, 82, 92), (22, 4, 9), (210, 97, 109)),
-    spaces.quasispace: ((10, 48, 34), (4, 30, 20), (67, 132, 96), (2, 17, 10), (68, 167, 110)),
+    spaces.hyperspace: ((78, 20, 26), (49, 10, 16), (195, 80, 88), (26, 4, 8), (233, 94, 105)),
+    spaces.quasispace: ((14, 93, 38), (5, 60, 23), (90, 221, 112), (2, 35, 10), (99, 253, 133)),
 }
-location_color = (207, 235, 255)
+location_color = (207, 245, 255)
 
 
 def location_name(mode):

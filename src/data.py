@@ -261,7 +261,7 @@ class RaceData:
 
     def get_ship_image(self, space):
         if space == spaces.hyperspace and not self.is_ally():
-            return assets.get_hyperspace_ship_hole()
+            return assets.get_hyperspace_encounter()
         else:
             return assets.get_ship(self.ship_name, space)
 

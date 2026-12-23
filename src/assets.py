@@ -30,8 +30,16 @@ def get_background_star(name, space):
     return image_dir / space / 'background' / f'star-{name}.png'
 
 
+@cache
+def get_nebulae():
+    folder = image_dir / 'truespace' / 'background'
+    return tuple(sorted(folder.glob('nebula-*.png')))
+
+
+@cache
 def get_truespace_star(color):
-    return image_dir / 'truespace' / 'stars' / f'{color}.png'
+    folder = image_dir / 'truespace' / 'stars'
+    return tuple(folder / f'{color}-{i:02}.png' for i in range(32))
 
 
 @cache
@@ -44,21 +52,34 @@ def get_planet(name, orbit):
     return image_dir / 'truespace' / 'planets' / f'{file}.png'
 
 
-def get_hyperspace_hole():
-    return image_dir / 'hyperspace' / 'hole.png'
+def get_hyperspace_encounter():
+    return image_dir / 'hyperspace' / 'encounter.png'
 
 
-def get_hyperspace_ship_hole():
-    return image_dir / 'hyperspace' / 'hole-ship.png'
+@cache
+def get_encounter_opening():
+    return tuple(image_dir / 'hyperspace' / f'encounter-open-{i}.png' for i in range(8))
 
 
-def get_hyperspace_quasi_hole():
-    return image_dir / 'hyperspace' / 'hole-quasi.png'
+@cache
+def get_portal_opening(space):
+    folder = image_dir / space.name
+    if space.name == 'hyperspace':
+        folder /= 'quasi'
+    return tuple(folder / f'portal-open-{i}.png' for i in range(8))
 
 
-def get_quasispace_hole():
-    return image_dir / 'quasispace' / 'hole.png'
+@cache
+def get_hyperspace_quasi_portal():
+    folder = image_dir / 'hyperspace' / 'quasi'
+    return tuple(folder / f'portal-{i:02}.png' for i in range(32))
 
 
+@cache
+def get_quasispace_portal():
+    return tuple(image_dir / 'quasispace' / f'portal-{i:02}.png' for i in range(32))
+
+
+@cache
 def get_falay():
-    return image_dir / 'quasispace' / 'falay.png'
+    return tuple(image_dir / 'quasispace' / f'falay-{i:02}.png' for i in range(32))

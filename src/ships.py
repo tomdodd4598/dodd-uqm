@@ -3,12 +3,13 @@ import numpy as np
 import pygame as pg
 import time as pt
 
+import assets
 import constants
 import game
 import keys
 import vecs
 
-from sprites import Sprite, RotatingSprite
+from sprites import Animation, RotatingSprite
 
 
 class Ship(RotatingSprite):
@@ -88,9 +89,21 @@ class InterceptShip(Ship):
     def __init__(self, image, scale, pos, space, engine, ship_data, angle, rotate):
         self.rotate = rotate
         super().__init__(image, scale, pos, space, engine, ship_data, angle)
+        if not rotate:
+            self.animation = Animation((image,), assets.get_encounter_opening())
+            self.mask = pg.mask.from_surface(self.base_image)
 
     def set_rect(self):
         if self.rotate:
             super().set_rect()
         else:
-            Sprite.set_rect(self)
+            self.rect = self.base_image.get_rect(center=np.rint(self.pos))
+
+    def animate(self, dt, active):
+        if not self.rotate:
+            self.animation.update(dt, active)
+            self.animation.apply(self)
+
+    def draw(self, camera):
+        if self.rotate or self.animation.frame is not None:
+            super().draw(camera)

@@ -5,6 +5,7 @@ from datetime import date
 
 max_frame_rate = 1000
 min_tick_rate = 100
+animation_frame_rate = 24
 
 start_date = date(2134, 3, 15)
 

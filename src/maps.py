@@ -10,11 +10,12 @@ import game
 import helpers
 import keys
 import quasispace
+import spaces
 
 from functools import cached_property
 from pygame import Rect, Surface
 
-from sprites import RotatingSprite, HUDSprite, screen_scale
+from sprites import Animation, RotatingSprite, FixedSprite, screen_scale
 
 
 color_map = {
@@ -45,6 +46,12 @@ class Element:
 class InterstellarElement(Element):
     def __init__(self, body, image, scale):
         super().__init__(body, image, scale, helpers.coords_to_pos(body.coords))
+
+
+class PortalElement(InterstellarElement):
+    def __init__(self, body, frames, scale, opening):
+        super().__init__(body, frames[0], scale)
+        self.animation = Animation(frames, opening)
 
 
 class TrueSpaceElement(Element):
@@ -113,14 +120,28 @@ class SolarSystemStarElement(TrueSpaceElement):
     def __init__(self, space_map, scale):
         system = space_map.system
         color = color_map[system.color]
-        image = assets.load_image(assets.get_truespace_star(color))
+        frames = assets.get_truespace_star(color)
+        self.animation = Animation(frames, ())
+        self.frame = frames[0]
+        self.minimap_frame = frames[0]
+        image = assets.load_image(self.frame)
         super().__init__(system, image, screen_scale(image, scale), np.zeros(2))
         self.color = pg.Color(color)[:3]
         self.marker_size = (round(game.screen.display_min_dim / 6),) * 2
         minimap_scale = screen_scale(image, space_map.minimap_scale * scale)
-        self.minimap_sprite = HUDSprite(image, minimap_scale, space_map.minimap_pos(self.sprite.pos))
+        self.minimap_sprite = FixedSprite(image, minimap_scale, space_map.minimap_pos(self.sprite.pos))
+
+    def animate(self, view, dt):
+        self.animation.update(dt, True)
+        if self.frame is not self.animation.frame and view.colliderect(self.sprite.rect):
+            self.frame = self.animation.frame
+            self.sprite.image = pg.transform.smoothscale(assets.load_image(self.frame), self.sprite.rect.size)
 
     def minimap_draw(self, camera):
+        if self.minimap_frame is not self.animation.frame:
+            self.minimap_frame = self.animation.frame
+            image = assets.load_image(self.minimap_frame)
+            self.minimap_sprite.image = pg.transform.smoothscale(image, self.minimap_sprite.rect.size)
         self.minimap_sprite.draw(camera)
 
 
@@ -177,7 +198,7 @@ class SolarSystemPlanetElement(OrbitingElement):
         self.minimap_ellipse_rect = Rect((0, 0), np.rint(2.0 * orbit_size))
         self.minimap_ellipse_rect.center = game.screen.minimap_rect.center
         sprite_scale = max(4.0 / game.screen.display_min_dim, space_map.minimap_scale * space_map.scale * radius_scale)
-        self.minimap_sprite = HUDSprite(self.image, screen_scale(self.image, sprite_scale), space_map.minimap_pos(self.sprite.pos))
+        self.minimap_sprite = FixedSprite(self.image, screen_scale(self.image, sprite_scale), space_map.minimap_pos(self.sprite.pos))
 
     def minimap_draw(self, camera):
         pg.draw.ellipse(game.screen.display, self.color, self.minimap_ellipse_rect, 1)
@@ -205,6 +226,9 @@ class Map:
     def element_for(self, body):
         return next((elem for elem in self.elems if elem.body is body), None)
 
+    def animate(self, view, dt):
+        pass
+
     def visible_elements(self, camera):
         return self.elems
 
@@ -231,20 +255,34 @@ class InterstellarMap(Map):
         super().__init__()
         self.fixed = fixed
         self.timed_portal = timed_portal
+        self.portals = [elem for elem in fixed if isinstance(elem, PortalElement)]
+        self.portals.append(timed_portal)
         self.set_time(game.instance.time)
+        if self.entrance_open:
+            timed_portal.animation.finish_opening()
 
     def set_time(self, time):
         self.elems = self.fixed.copy()
-        if quasispace.entrance_open(time):
+        self.entrance_open = quasispace.entrance_open(time)
+        if self.entrance_open:
             self.elems.append(self.timed_portal)
         self.rects = [elem.sprite.rect for elem in self.elems]
+
+    def animate(self, view, dt):
+        for portal in self.portals:
+            portal.animation.update(dt, portal is not self.timed_portal or self.entrance_open)
+            if view.colliderect(portal.sprite.rect):
+                portal.animation.apply(portal.sprite)
 
     def elements_in(self, rect):
         return (self.elems[i] for i in rect.collidelistall(self.rects))
 
     def visible_elements(self, camera):
         view = game.screen.display_rect.move(*camera).inflate(2, 2)
-        return self.elements_in(view)
+        yield from self.elements_in(view)
+        portal = self.timed_portal
+        if not self.entrance_open and portal.animation.position > 0.0 and view.colliderect(portal.sprite.rect):
+            yield portal
 
     def collision_candidates(self, ship):
         return self.elements_in(ship.rect)
@@ -256,16 +294,18 @@ class HyperSpaceMap(InterstellarMap):
         for system in data.systems.values():
             image = assets.get_hyperspace_star(color_map[system.color], size_map[system.size])
             stars.append(InterstellarElement(system, image, 2.0))
-        entrance = InterstellarElement(quasispace.entrance, assets.get_hyperspace_quasi_hole(), 2.0)
+        opening = assets.get_portal_opening(spaces.hyperspace)
+        entrance = PortalElement(quasispace.entrance, assets.get_hyperspace_quasi_portal(), 2.0, opening)
         super().__init__(stars, entrance)
 
 
 class QuasiSpaceMap(InterstellarMap):
     def __init__(self):
-        image = assets.get_quasispace_hole()
-        landmarks = [InterstellarElement(portal, image, 2.0) for portal in quasispace.fixed_portals]
-        landmarks.append(InterstellarElement(quasispace.falay, assets.get_falay(), 1.0))
-        super().__init__(landmarks, InterstellarElement(quasispace.portal_a, image, 2.0))
+        frames = assets.get_quasispace_portal()
+        landmarks = [PortalElement(portal, frames, 2.0, ()) for portal in quasispace.fixed_portals]
+        landmarks.append(PortalElement(quasispace.falay, assets.get_falay(), 1.0, ()))
+        opening = assets.get_portal_opening(spaces.quasispace)
+        super().__init__(landmarks, PortalElement(quasispace.portal_a, frames, 2.0, opening))
 
 
 class SolarSystemMap(Map):
@@ -279,8 +319,12 @@ class SolarSystemMap(Map):
         self.half_size = (self.scale * orbit_scale + 0.5) * game.screen.display_size
         self.minimap_scale = min(game.screen.minimap_half_size / self.half_size)
 
-        self.elems.append(SolarSystemStarElement(self, star_scale))
+        self.star = SolarSystemStarElement(self, star_scale)
+        self.elems.append(self.star)
         self.set_time(time)
+
+    def animate(self, view, dt):
+        self.star.animate(view, dt)
 
     def set_time(self, time):
         self.elems[1:] = [SolarSystemPlanetElement(self, planet, time) for planet in self.system.planets]
